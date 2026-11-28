@@ -3,6 +3,15 @@
 (function () {
   'use strict';
   var M = Motor, R = Reglas, T = Textos, A = window.App, C = window.Confidente, DIA = 86400000;
+  var LEGALES = '<a href="https://uraluna.com/terminos/" target="_blank" rel="noopener">Términos</a> · <a href="https://uraluna.com/privacidad/" target="_blank" rel="noopener">Privacidad</a>';
+  var AVISO_IA = 'Al consultar, tu nombre, tus datos de nacimiento, tu ciudad, tu carta y la conversación se envían a nuestro proveedor de inteligencia artificial (Anthropic) para generar cada respuesta. ' + LEGALES;
+  /** La suscripción se administra y se cancela en la tienda donde se contrató. */
+  function enlacesSuscripcion() {
+    var apple = '<a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">', google = '<a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">', ua = navigator.userAgent;
+    if (/Android/i.test(ua)) return google + 'Administrar suscripción</a>';
+    if (/iPhone|iPad|iPod/i.test(ua) || (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios')) return apple + 'Administrar suscripción</a>';
+    return 'Administrar suscripción: ' + apple + 'App Store</a> o ' + google + 'Google Play</a>';
+  }
   var registro = {}; // burbujas mostradas, por carta
 
   function plano(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -69,8 +78,10 @@
       '<div class="sugerencias" id="cSug">' + ['¿Cómo viene mi semana?', '¿Cuándo me conviene firmar un contrato?', 'Quiero viajar el mes que viene', '¿Cuál es el tema de mi año?'].map(function (s) { return '<button type="button">' + s + '</button>'; }).join('') + '</div>' +
       '<div class="chat" id="cChat"></div>' +
       '<div class="config" id="cPanel" hidden>' +
-      (conCuenta ? '<p class="nota">Sesión iniciada como <b>' + A.h(Cuenta.correo()) + '</b>. <a href="#" id="cSalir">Cerrar sesión</a></p>'
-        : (window.Cuenta && Cuenta.disponible() ? '<p class="nota">Entra con tu correo para usar el astrólogo inteligente y su voz. Te enviamos un enlace; ábrelo en este mismo dispositivo.</p>' +
+      (conCuenta ? '<p class="nota">Sesión iniciada como <b>' + A.h(Cuenta.correo()) + '</b>. <a href="#" id="cSalir">Cerrar sesión</a></p>' +
+          '<p class="nota">' + AVISO_IA + '</p>' +
+          '<p class="nota">' + enlacesSuscripcion() + ' · <a href="#" id="cEliminar">Eliminar mi cuenta</a></p><p class="nota" id="cEliminarMsg"></p>'
+        : (window.Cuenta && Cuenta.disponible() ? '<p class="nota">Entra con tu correo para usar el astrólogo inteligente y su voz. Te enviamos un enlace; ábrelo en este mismo dispositivo.</p><p class="nota">' + AVISO_IA + '</p>' +
           '<div class="fila"><input id="cCorreo" type="email" autocomplete="email" placeholder="tu@correo.com"><button type="button" id="cEntrar">Entrar</button></div><p class="nota" id="cCorreoMsg"></p>' : '')) +
       (clave ? '<p class="nota">Con el modo inteligente, tus mensajes y tu carta se envían a Anthropic para generar cada respuesta. <a href="#" id="cQuitar">Quitar la clave de este navegador</a></p>' +
           '<div class="fila" style="align-items:center"><button type="button" class="sec" id="cInvitar">Copiar invitación</button><span class="nota" id="cInvTxt" style="margin:0;flex:1">Copia un mensaje con el enlace y un código. Quien lo use tendrá el modo inteligente y las voces con tus claves: pásalo solo a quien quieras que la pruebe.</span></div>'
@@ -181,6 +192,14 @@
       Cuenta.entrar(c).then(function () { m.textContent = 'Listo: revisa tu correo y abre el enlace en este dispositivo. Puede tardar un minuto.'; }, function (e) { m.textContent = e.message; }).then(function () { ent.disabled = false; });
     };
     if (sal) sal.onclick = function (ev) { ev.preventDefault(); Cuenta.salir(); };
+    var eli = el.querySelector('#cEliminar');
+    if (eli) eli.onclick = function (ev) {
+      ev.preventDefault();
+      var m = el.querySelector('#cEliminarMsg');
+      if (!window.confirm('¿Eliminar tu cuenta de Uraluna? Se borran tu correo y tu historial de uso, y no se puede deshacer. Las cartas guardadas en este dispositivo no se borran.\n\nEsto NO cancela la suscripción: si tienes una, cancélala desde "Administrar suscripción".')) return;
+      m.textContent = 'Eliminando…';
+      Cuenta.llamar('eliminar-cuenta', { confirmar: 'ELIMINAR' }).then(function () { return Cuenta.salir(); }).then(null, function (e) { m.textContent = e.message; });
+    };
     ultimo = el;
     var g = el.querySelector('#cGuardar'), q = el.querySelector('#cQuitar');
     if (g) g.onclick = function () { var v = el.querySelector('#cClave').value.trim(); if (v && A.aplicarInvitacion(v)) { montar(el); return; } if (v) { A.guardar('astro.clave', v); A.guardar('astro.ia', true); montar(el); } };
