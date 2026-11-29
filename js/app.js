@@ -185,7 +185,6 @@
     // Tono general: el del día de hoy y el promedio de la semana. El mes no lleva valoración: es un lapso demasiado largo para etiquetarlo entero
     function media(d) { var s = 0; d.forEach(function (x) { s += x.tono; }); return d.length ? s / d.length : 0; }
     vistas[0].tn = T.tono(sem.dias[0].tono, 'Día'); vistas[1].tn = T.tono(media(sem.dias), 'Semana');
-    vistas[1].extra = '<h3>Día por día</h3>' + htmlSemana(sem);
     // Cuando el tono general y el del tema principal no coinciden, una frase los une para que no se contradigan
     function puente(v) {
       if (!v.tn) return '';
@@ -199,6 +198,7 @@
       '<div class="hero"><div class="quien"><div class="foto">' + Personas.retrato(per, 136) + '<button type="button" id="cambiarAstro" class="cambiar" title="Cambiar de astrólogo" aria-label="Cambiar de astrólogo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button></div><b>' + per.n + '</b><span>' + per.rol + '</span></div>' +
       '<div class="consulta"><p class="saludo">Hola, ' + h(est.perfil.nombre) + '</p><h1>¿Quieres consultarme algo?</h1><div id="cZona"></div></div></div>' +
       '<blockquote class="pensar"><span id="pensarEtq"></span><p id="pensarTxt"></p></blockquote>' +
+      '<div class="tarjeta"><h2>Tus próximos 7 días</h2>' + htmlSemana(sem) + '</div>' +
       '<div class="tarjeta clima"><div class="seg" id="seg">' + vistas.map(function (v, i) { return '<button data-i="' + i + '">' + v.etq + '</button>'; }).join('') + '</div>' +
       '<div class="carrusel" id="carrusel">' + vistas.map(function (v) {
         return '<div class="panel">' + (v.tn ? '<div class="tono-gral ' + v.tn.cls + '"><i></i>' + v.tn.txt + '</div>' : '') + '<h2 class="bueno">' + h(v.que + ' ' + T.AREA[v.tx.casa].de) + '</h2><p>' + h(puente(v) + v.tx.texto) + '</p>' +
