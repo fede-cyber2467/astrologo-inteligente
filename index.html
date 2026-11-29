@@ -7,7 +7,7 @@
 <title>Uraluna</title>
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem("astro.tema")); } catch (e) {} var claro = t ? t === "claro" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches); if (claro) document.documentElement.dataset.tema = "claro"; })();</script>
-<link rel="stylesheet" href="css/estilo.css?v=1795896332">
+<link rel="stylesheet" href="css/estilo.css?v=1795919213">
 </head>
 <body>
 <header class="barra">
@@ -24,6 +24,7 @@
   <button data-tab="inicio" class="on">Inicio</button>
   <button data-tab="elegir">Elegir momento</button>
   <button data-tab="carta">Mi carta</button>
+  <button data-tab="vinculos">Vínculos</button>
   <button data-tab="pronostico">Pronóstico</button>
   <button data-tab="metodo">Cómo funciona</button>
   <button data-tab="voces">Probar voces</button>
@@ -42,6 +43,7 @@
   </section>
   <section id="tab-inicio" class="tab"></section>
   <section id="tab-carta" class="tab" hidden></section>
+  <section id="tab-vinculos" class="tab" hidden></section>
   <section id="tab-pronostico" class="tab" hidden></section>
   <section id="tab-elegir" class="tab" hidden></section>
   <section id="tab-metodo" class="tab" hidden></section>
@@ -53,6 +55,7 @@
   <form method="dialog" id="frmPerfil">
     <h2>Datos de nacimiento</h2>
     <label>Nombre <input id="pNombre" required placeholder="Cómo te llamas"></label>
+    <label>Nombre completo de nacimiento (opcional, para la numerología) <input id="pNombreCompleto" autocomplete="off" placeholder="Nombres y apellidos, como en tu partida"></label>
     <div class="fila">
       <label>Fecha <input id="pFecha" type="date" required></label>
       <label>Hora <input id="pHora" type="time" required value="12:00"></label>
@@ -94,19 +97,21 @@
   </form>
 </dialog>
 
-<script src="js/vendor/astronomy.browser.min.js?v=1795896332"></script>
-<script src="js/motor.js?v=1795896332"></script>
-<script src="js/reglas.js?v=1795896332"></script>
-<script src="js/textos.js?v=1795896332"></script>
-<script src="js/personas.js?v=1795896332"></script>
+<script src="js/vendor/astronomy.browser.min.js?v=1795919213"></script>
+<script src="js/motor.js?v=1795919213"></script>
+<script src="js/reglas.js?v=1795919213"></script>
+<script src="js/calculos.js?v=1795919213"></script>
+<script src="js/textos.js?v=1795919213"></script>
+<script src="js/personas.js?v=1795919213"></script>
 <script src="js/vendor/supabase.js"></script>
-<script src="js/cuenta.js?v=1795896332"></script>
-<script src="js/app.js?v=1795896332"></script>
+<script src="js/cuenta.js?v=1795919213"></script>
+<script src="js/app.js?v=1795919213"></script>
+<script src="js/extras.js?v=1795919213"></script>
 <script src="js/biblioteca.js"></script>
 <script src="js/manual.js"></script>
-<script src="js/confidente.js?v=1795896332"></script>
-<script src="js/confidente-ui.js?v=1795896332"></script>
+<script src="js/confidente.js?v=1795919213"></script>
+<script src="js/confidente-ui.js?v=1795919213"></script>
 <script src="js/comparar.js"></script>
-<script src="js/voces.js?v=1795896332"></script>
+<script src="js/voces.js?v=1795919213"></script>
 </body>
 </html>

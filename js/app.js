@@ -38,10 +38,16 @@
     est.hecho = {};
     if (!est.perfil) { est.natal = null; return; }
     guardar('astro.activo', est.perfil.id);
-    var p = est.perfil, f = p.fecha.split('-'), ho = p.hora.split(':');
-    est.nac = M.localAUTC(+f[0], +f[1], +f[2], +ho[0], +ho[1], p.nac.zona);
-    est.natal = M.carta(est.nac, p.nac.lat, p.nac.lon);
+    var c = cartaDe(est.perfil);
+    est.nac = c.nac; est.natal = c.natal;
   }
+  /** Instante de nacimiento y carta natal de un perfil guardado. */
+  function cartaDe(p) {
+    var f = p.fecha.split('-'), ho = p.hora.split(':'), nac = M.localAUTC(+f[0], +f[1], +f[2], +ho[0], +ho[1], p.nac.zona);
+    return { nac: nac, natal: M.carta(nac, p.nac.lat, p.nac.lon) };
+  }
+  /** Plan completo: cuenta con plan pago, o una clave o invitación propia cargada en este dispositivo. */
+  function esPago() { return !!(window.Cuenta && Cuenta.plan && Cuenta.plan() === 'pago') || !!leer('astro.clave', ''); }
   function lugar() { return est.perfil.act; }
 
   /* ---------- fechas en la zona donde vive la persona ---------- */
@@ -216,7 +222,8 @@
     $('#tab-carta').innerHTML =
       '<div class="tarjeta"><h2>La carta de ' + h(p.nombre) + ', en palabras</h2><p class="suave">' + h(p.fecha.split('-').reverse().join('/')) + ' ' + h(p.hora) + ' · ' + h(p.nac.nombre) + '</p></div>' +
       T.lecturaNatal(c).map(function (s) { return '<div class="tarjeta"><h3>' + s.t + '</h3>' + s.p.map(function (x) { return '<p>' + h(x) + '</p>'; }).join('') + '</div>'; }).join('') +
-      '<details class="tarjeta plegable"><summary>Ver la rueda y las posiciones exactas</summary><div class="grilla" style="margin-top:12px"><div>' + rueda(c) + '<p class="suave" style="text-align:center">Casas de signo entero</p></div><div>' + tablaPos(c, true) + '</div></div></details>';
+      '<details class="tarjeta plegable"><summary>Ver la rueda y las posiciones exactas</summary><div class="grilla" style="margin-top:12px"><div>' + rueda(c) + '<p class="suave" style="text-align:center">Casas de signo entero</p></div><div>' + tablaPos(c, true) + '</div></div></details>' +
+      (window.Extras ? Extras.htmlNumerologia() : '');
   }
 
   /* ---------- PRONÓSTICO ---------- */
@@ -227,6 +234,7 @@
       var a = R.anual(est.natal, est.nac, hoy);
       cuerpo = '<div class="tarjeta"><h2>Tus próximos 12 meses</h2><p class="suave">De hoy al ' + fConAnio(a.hasta) + '. Tu año de cumpleaños a cumpleaños va del ' + fConAnio(a.profeccion.desde) + ' al ' + fConAnio(a.profeccion.hasta) + '</p>' +
         T.fraseProfeccion(a).map(function (x) { return '<p>' + h(x) + '</p>'; }).join('') + '</div>' +
+        (window.Extras ? Extras.htmlRevolucion() : '') +
         '<div class="tarjeta"><h3>Grandes tránsitos de los próximos 12 meses</h3>' + lista(a.transitos.map(function (t) { return liTransito(t, fConAnio); }), 'No hay tránsitos lentos exactos en este período.') + '</div>' +
         '<div class="grilla"><div class="tarjeta"><h3>Eclipses</h3>' + lista(a.eclipses.map(function (e) { return liLunacion(e, fConAnio); }), 'Sin eclipses en el período.') + '</div>' +
         '<div class="tarjeta"><h3>Retrogradaciones de Mercurio, Venus y Marte</h3>' + lista(a.estaciones.map(function (e) { return liEstacion(e, fConAnio); }), 'Ninguna en el período.') + '</div></div>';
@@ -250,6 +258,7 @@
     }
     el.innerHTML = '<div class="sub">' + [['anio', 'Año'], ['mes', 'Mes'], ['semana', 'Semana']].map(function (x) { return '<button data-sub="' + x[0] + '" class="' + (pron.sub === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + cuerpo;
     el.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { pron.sub = b.dataset.sub; renderPronostico(); }; });
+    if (window.Extras) Extras.enlazarRevolucion(renderPronostico);
     if ($('#mAnt')) { $('#mAnt').onclick = function () { pron.mes--; renderPronostico(); }; $('#mSig').onclick = function () { pron.mes++; renderPronostico(); }; }
   }
 
@@ -347,14 +356,14 @@
   }
 
   /* ---------- pestañas ---------- */
-  var RENDER = { comparar: function () { window.Comparar.render($('#tab-comparar')); }, voces: function () { window.Voces.render($('#tab-voces')); }, inicio: renderInicio, carta: renderCarta, pronostico: renderPronostico, elegir: renderElegir, metodo: function () { renderMetodo(); pintarBiblioteca(); } };
+  var RENDER = { comparar: function () { window.Comparar.render($('#tab-comparar')); }, voces: function () { window.Voces.render($('#tab-voces')); }, inicio: renderInicio, vinculos: function () { window.Extras.renderVinculos(); }, carta: renderCarta, pronostico: renderPronostico, elegir: renderElegir, metodo: function () { renderMetodo(); pintarBiblioteca(); } };
   function mostrar(tab) {
     est.tab = tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     document.querySelectorAll('.tab').forEach(function (s) { s.hidden = !est.perfil || s.id !== 'tab-' + tab; });
     $('#vacio').hidden = !!est.perfil;
     if (!est.perfil) return;
-    if (!est.hecho[tab] || tab === 'comparar') { RENDER[tab](); est.hecho[tab] = true; }
+    if (!est.hecho[tab] || tab === 'comparar' || tab === 'vinculos') { RENDER[tab](); est.hecho[tab] = true; }
   }
   function pintarSelector() {
     $('#selPerfil').innerHTML = perfiles.map(function (p) { return '<option value="' + p.id + '">' + h(p.nombre) + '</option>'; }).join('');
@@ -366,7 +375,7 @@
   var editando = null;
   function abrirPerfil(p) {
     editando = p;
-    $('#pNombre').value = p ? p.nombre : ''; $('#pFecha').value = p ? p.fecha : ''; $('#pHora').value = p ? p.hora : '12:00';
+    $('#pNombre').value = p ? p.nombre : ''; $('#pNombreCompleto').value = p ? (p.nombreCompleto || '') : ''; $('#pFecha').value = p ? p.fecha : ''; $('#pHora').value = p ? p.hora : '12:00';
     ['Nac', 'Act'].forEach(function (k) {
       var x = p ? (k === 'Nac' ? p.nac : p.act) : null;
       $('#p' + k + 'Busca').value = x ? x.nombre : ''; $('#p' + k + 'Lat').value = x ? x.lat : ''; $('#p' + k + 'Lon').value = x ? x.lon : ''; $('#p' + k + 'Zona').value = x ? x.zona : ''; $('#p' + k + 'Res').innerHTML = '';
@@ -464,7 +473,7 @@
     try {
       var nac = leerLugar('Nac'), act = $('#pMismo').checked ? nac : leerLugar('Act');
       var p = editando || { id: 'p' + Date.now() };
-      p.nombre = $('#pNombre').value.trim(); p.fecha = $('#pFecha').value; p.hora = $('#pHora').value || '12:00'; p.nac = nac; p.act = act;
+      p.nombre = $('#pNombre').value.trim(); p.nombreCompleto = $('#pNombreCompleto').value.trim(); p.fecha = $('#pFecha').value; p.hora = $('#pHora').value || '12:00'; p.nac = nac; p.act = act;
       if (!p.nombre || !p.fecha) throw new Error('Faltan el nombre o la fecha.');
       if (!editando) perfiles.push(p);
       guardar('astro.perfiles', perfiles); $('#dlgPerfil').close(); activar(p.id); busq = null; pintarSelector(); mostrar(est.tab);
@@ -482,6 +491,8 @@
     if (on) { chip.textContent = '● ' + Cuenta.correo(); chip.title = 'Sesión iniciada'; v.textContent = 'Sesión iniciada como ' + Cuenta.correo() + '. Ya tienes el astrólogo inteligente: carga tus datos para empezar.'; }
   }
   if (window.Cuenta) Cuenta.alCambiar(pintarCuenta);
+  // Al entrar, salir o conocerse el plan, se rearman las pantallas que dependen del plan completo
+  if (window.Cuenta) Cuenta.alCambiar(function () { ['carta', 'pronostico', 'vinculos'].forEach(function (k) { est.hecho[k] = false; }); if (est.perfil && est.hecho.inicio && est.tab !== 'inicio') mostrar(est.tab); });
   function pintarTema() { var claro = document.documentElement.dataset.tema === 'claro'; $('#btnTema').textContent = claro ? '☾ Oscuro' : '☀ Claro'; $('#btnTema').setAttribute('aria-label', claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'); }
   var mqClaro = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function ponerTema(claro) { if (claro) document.documentElement.dataset.tema = 'claro'; else delete document.documentElement.dataset.tema; pintarTema(); }
@@ -510,7 +521,7 @@
     $('#dlgPerfil').close(); activar(null); pintarSelector(); mostrar('inicio');
   };
 
-  window.App = { aplicarInvitacion: aplicarInvitacion, enlaceInvitacion: enlaceInvitacion, persona: persona, htmlFactores: htmlFactores, htmlPuntaje: htmlPuntaje, mostrar: mostrar, est: est, lugar: lugar, h: h, ymd: ymd, deYmd: deYmd, fDia: fDia, fHora: fHora, fDiaHora: fDiaHora, fConAnio: fConAnio, leer: leer, guardar: guardar, inicioDia: inicioDia };
+  window.App = { perfiles: function () { return perfiles; }, cartaDe: cartaDe, esPago: esPago, tablaPos: tablaPos, aplicarInvitacion: aplicarInvitacion, enlaceInvitacion: enlaceInvitacion, persona: persona, htmlFactores: htmlFactores, htmlPuntaje: htmlPuntaje, mostrar: mostrar, est: est, lugar: lugar, h: h, ymd: ymd, deYmd: deYmd, fDia: fDia, fHora: fHora, fDiaHora: fDiaHora, fConAnio: fConAnio, leer: leer, guardar: guardar, inicioDia: inicioDia };
   activar(leer('astro.activo', null)); pintarSelector();
   // Las pantallas de prueba (voces y comparación de modelos) se ven solo trabajando en la compu, no en la app pública
   if (window.Capacitor || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.querySelectorAll('[data-tab=voces], [data-tab=comparar]').forEach(function (b) { b.hidden = true; });

@@ -24,7 +24,20 @@
 
   var HERR_BIBLIOTECA = { name: 'consultar_biblioteca', description: 'Busca pasajes en la biblioteca de textos clásicos de astrología (obras originales en dominio público, en inglés). Úsala cuando citar la tradición le dé peso o precisión a la respuesta: qué dice un autor sobre una configuración, una regla para elegir momentos, el sentido de un planeta en una casa. No la uses en cada mensaje ni para preguntas simples. La consulta va en inglés, con los términos astrológicos clave.',
     input_schema: { type: 'object', properties: { consulta: { type: 'string', description: 'Palabras clave en inglés, por ejemplo: "Moon void of course election journey" o "Saturn in the seventh house marriage".' }, autor: { type: 'string', description: 'Opcional: apellido del autor para limitar la búsqueda (por ejemplo "Lilly").' } }, required: ['consulta'] } };
-  function herramientas() { return window.Biblioteca && Biblioteca.disponible() ? HERRAMIENTAS.concat([HERR_BIBLIOTECA]) : HERRAMIENTAS; }
+  // Herramientas del plan completo: compatibilidad entre cartas, revolución solar y numerología
+  var HERR_PLAN = [
+    { name: 'compatibilidad', description: 'Compara la carta de la persona con otra carta guardada en la app (sinastría): tono general del vínculo, cuatro temas (sintonía, atracción o energía, diálogo, proyecto en común) y los contactos más fuertes entre las dos cartas. Úsala cuando pregunten si son compatibles, cómo se llevan o qué pasa con alguien. Solo sirve con cartas ya guardadas: si la otra persona no está, pídele que la cargue con el botón «+ Carta».',
+      input_schema: { type: 'object', properties: { con: { type: 'string', description: 'Nombre de la otra carta guardada, tal como figura en la lista.' }, tipo: { type: 'string', enum: ['pareja', 'cercano', 'trabajo'], description: 'pareja, cercano (amistad o familia) o trabajo. Por defecto pareja.' } }, required: ['con'] } },
+    { name: 'revolucion_solar', description: 'Carta del instante exacto en que el Sol vuelve a su posición natal, levantada donde la persona vive: describe su año de cumpleaños a cumpleaños (foco del año, Ascendente del año y casa natal que activa, Luna, planeta que conduce el año y planetas angulares). Úsala para el tema del año junto con el pronóstico.',
+      input_schema: { type: 'object', properties: { cual: { type: 'string', enum: ['actual', 'proxima'], description: 'actual: el año solar en curso; proxima: el que empieza en el próximo cumpleaños. Por defecto actual.' } } } },
+    { name: 'numerologia', description: 'Numerología pitagórica de la persona calculada con su fecha y su nombre: camino de vida, expresión, alma, personalidad, y año, mes y día personal de hoy. Úsala cuando pregunten por sus números o quieras cruzar la numerología con la carta.',
+      input_schema: { type: 'object', properties: {} } }
+  ];
+  function herramientas() {
+    var h = HERRAMIENTAS;
+    if (window.Extras && A.esPago()) h = h.concat(HERR_PLAN);
+    return window.Biblioteca && Biblioteca.disponible() ? h.concat([HERR_BIBLIOTECA]) : h;
+  }
 
   function aFecha(s) { var p = String(s).split('T'), hm = (p[1] || '12:00').split(':'); return A.deYmd(p[0], +hm[0] || 0, +hm[1] || 0); }
   function facs(F, n) { return F.slice(0, n).map(function (f) { return (f.pts > 0 ? '+' : '') + f.pts + ' ' + f.txt; }); }
@@ -71,6 +84,30 @@
       var s = R.semanal(e.natal, d);
       return { tema_destacado: T.textoClima(R.clima(e.natal, d, new Date(+d + 7 * DIA)), 'Semana'), dias: s.dias.map(function (x) { return { dia: A.fDia(x.fecha), tono: T.fraseTono(x.tono), luna: S[x.lunaSigno].n + ', casa natal ' + x.lunaCasa + ', ' + x.fase, luna_sobre: x.lunaToca, exactos: x.eventos.map(function (ev) { return A.fHora(ev.hora) + ' ' + P[ev.t.planeta].n + ' ' + ev.t.asp.n + ' ' + ev.t.nPunto + ' natal'; }) }; }), fondo: s.lentos.map(trTxt) };
     }
+    if (nombre === 'compatibilidad') {
+      var lista = Extras.otros(), buscado = String(inp.con || '').trim().toLowerCase();
+      var quien = lista.filter(function (x) { return x.nombre.toLowerCase() === buscado; })[0] || lista.filter(function (x) { return buscado && x.nombre.toLowerCase().indexOf(buscado) >= 0; })[0];
+      if (!quien) throw new Error(lista.length ? 'No hay una carta guardada con ese nombre. Las guardadas son: ' + lista.map(function (x) { return x.nombre; }).join(', ') + '.' : 'No hay otra carta guardada. La persona tiene que cargarla con el botón «+ Carta».');
+      var sn = Extras.compatibilidad(quien, inp.tipo || 'pareja');
+      return { entre: e.perfil.nombre + ' y ' + quien.nombre, tipo_de_vinculo: sn.tipo, tono_general: sn.tono.txt, resumen: sn.resumen,
+        temas: sn.areas.map(function (x) { return x.nombre + ' (' + x.etiqueta + '): ' + x.texto; }),
+        contactos_mas_fuertes: sn.contactos.slice(0, 10).map(function (x) { return (x.puntos >= 0 ? 'a favor: ' : 'en tensión: ') + x.frase + ' Orbe ' + x.orbe.toFixed(1) + '°.'; }),
+        donde_cae_la_otra_persona_en_su_carta: sn.casasTexto, aviso: 'Si alguna hora de nacimiento es aproximada, los contactos con el Ascendente pueden no ser exactos. Ninguna carta garantiza ni impide un vínculo.' };
+    }
+    if (nombre === 'revolucion_solar') {
+      var rv = Extras.revolucion(inp.cual === 'proxima'), rc = rv.carta;
+      return { periodo: rv.titulo, instante_exacto: A.fDiaHora(rv.inicio) + ' de ' + rv.inicio.getUTCFullYear() + ', hora de ' + l.nombre, lectura: rv.parrafos.slice(1),
+        ascendente_del_anio: M.fmtLon(rc.asc) + ', cae en la casa natal ' + rv.ascCasaNatal, sol_en_casa_del_anio: rv.solCasa, luna_del_anio: M.fmtLon(rc.pos.luna.lon) + ', casa ' + rv.lunaCasa,
+        regente_del_anio: P[rv.regente].n + ' en ' + M.fmtLon(rc.pos[rv.regente].lon) + ', casa ' + rv.regenteCasa + (rv.regenteRetro ? ', retrógrado' : ''),
+        planetas_angulares: rv.angulares.map(function (x) { return x.n + ' en casa ' + x.casa; }) };
+    }
+    if (nombre === 'numerologia') {
+      var nm = Extras.numeros();
+      return { sistema: 'pitagórico', nombre_usado: nm.nombreUsado || null, nombre_completo_cargado: nm.conNombreCompleto,
+        numeros: nm.lineas.map(function (x) { return x.titulo + ' ' + x.numero + ' (' + x.nombre + '). ' + x.texto + ' Desafío: ' + x.desafio + '.'; }),
+        anio_personal: nm.anioPersonal + ': ' + Calculos.ANIO[nm.anioPersonal], mes_personal: nm.mesPersonal, dia_personal: nm.diaPersonal,
+        aviso: nm.conNombreCompleto ? null : 'Los números del nombre están calculados con el nombre corto. Para que sean fieles, la persona puede agregar su nombre completo de nacimiento con el botón Editar.' };
+    }
     if (nombre === 'consultar_biblioteca') {
       if (!window.Biblioteca || !Biblioteca.disponible()) throw new Error('La biblioteca no está disponible');
       return Biblioteca.buscar(inp.consulta, inp.autor, 4).then(function (r) { return r.length ? { pasajes: r } : { pasajes: [], nota: 'Sin resultados. Prueba con otras palabras en inglés.' }; });
@@ -93,7 +130,8 @@
       'DATOS\nHoy es ' + A.fDia(new Date()) + ' (' + A.ymd(new Date()) + ') en ' + l.nombre + ', zona ' + l.zona + '. Las horas son siempre hora local de ese lugar.\n' +
       'Edad: ' + M.profeccion(c, e.nac, new Date()).edad + ' años. Adapta el lenguaje, los ejemplos y los temas a esa edad; si es menor de 18, habla de su mundo real (familia, amistades, estudio, intereses), con cuidado y sin temas adultos, y anímala a apoyarse en los adultos de confianza cuando algo le preocupe.\n' +
       'Nacimiento: ' + p.fecha + ' ' + p.hora + ' en ' + p.nac.nombre + '. Carta ' + (c.diurna ? 'diurna' : 'nocturna') + '.\n' +
-      'Ascendente: ' + M.fmtLon(c.asc) + ' (regente ' + P[c.regenteAsc].n + '). Medio Cielo: ' + M.fmtLon(c.mc) + ', casa ' + c.casaDe(c.mc) + '. Parte de Fortuna: ' + M.fmtLon(c.fortuna) + '.\n' + pos + '\nNodo Norte: ' + M.fmtLon(c.pos.nodo.lon) + '\nAspectos natales: ' + asp + '.';
+      'Ascendente: ' + M.fmtLon(c.asc) + ' (regente ' + P[c.regenteAsc].n + '). Medio Cielo: ' + M.fmtLon(c.mc) + ', casa ' + c.casaDe(c.mc) + '. Parte de Fortuna: ' + M.fmtLon(c.fortuna) + '.\n' + pos + '\nNodo Norte: ' + M.fmtLon(c.pos.nodo.lon) + '\nAspectos natales: ' + asp + '.' +
+      (window.Extras && A.esPago() ? '\nOtras cartas guardadas en la app, para la herramienta compatibilidad: ' + (Extras.otros().map(function (x) { return x.nombre; }).join(', ') || 'ninguna todavía') + '. La numerología es otra tradición simbólica: cuando la uses, dilo, y crúzala con la carta sin presentarla como prueba de nada.' : '');
   }
 
   function llamar(clave, cuerpo, conFallback) {
@@ -136,7 +174,7 @@
       }
       var usos = res.content.filter(function (b) { return b.type === 'tool_use'; });
       return Promise.all(usos.map(function (b) {
-        alPaso({ buscar_momentos: 'Buscando los mejores momentos…', evaluar_momento: 'Evaluando ese momento…', pronostico: 'Calculando tu pronóstico…', cielo: 'Mirando el cielo de esa fecha…', consultar_biblioteca: 'Consultando los libros…' }[b.name] || 'Calculando…');
+        alPaso({ buscar_momentos: 'Buscando los mejores momentos…', evaluar_momento: 'Evaluando ese momento…', pronostico: 'Calculando tu pronóstico…', cielo: 'Mirando el cielo de esa fecha…', consultar_biblioteca: 'Consultando los libros…', compatibilidad: 'Comparando las dos cartas…', revolucion_solar: 'Levantando la carta de tu año…', numerologia: 'Calculando tus números…' }[b.name] || 'Calculando…');
         return Promise.resolve().then(function () { return ejecutar(b.name, b.input || {}); })
           .then(function (r) { return { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(r) }; },
                 function (e) { return { type: 'tool_result', tool_use_id: b.id, content: 'Error: ' + e.message, is_error: true }; });
