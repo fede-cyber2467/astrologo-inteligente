@@ -179,7 +179,7 @@
   function zona(lon) { var a = T.AREA[est.natal.casaDe(lon)]; return a.corto === 'Tú' ? 'lo personal' : a.corto.charAt(0).toLowerCase() + a.corto.slice(1); }
   function enDias(n) { return n <= 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
   /** Devuelve los avisos de hoy: retrogradaciones de Mercurio, Venus y Marte, eclipses y lunaciones cercanas, y grandes tránsitos activos. */
-  function diarioHoy(hoy, sem, cielo) {
+  function diarioHoy(hoy, sem, cielo, ahora) {
     var out = [], man = new Date(+hoy + DIA), ids = ['mercurio', 'venus', 'marte'];
     var est3 = M.estaciones(new Date(+hoy - 3 * DIA), new Date(+hoy + 130 * DIA)).filter(function (e) { return ids.indexOf(e.planeta) >= 0; });
     ids.forEach(function (id) {
@@ -205,12 +205,45 @@
       var exHoy = t.exactos.some(function (x) { return x >= hoy && x < man; });
       out.push({ cls: t.asp.tipo === 'armonico' ? 'bien' : t.asp.tipo === 'tenso' ? 'mal' : '', etq: 'Gran tránsito', txt: 'Estás en medio de un proceso largo' + (exHoy ? ', que hoy llega a su punto exacto' : '') + ': ' + T.fraseTransito(t) + (t.abiertoFin ? ' Sigue activo después de esta semana.' : ' Activo hasta el ' + fDia(t.hasta) + '.') });
     });
-    return out;
+    ahora = ahora || new Date(+hoy + DIA / 2);
+    var l = lugar(), antes = [], despues = [], CL = ['sol', 'luna', 'mercurio', 'venus', 'marte', 'jupiter', 'saturno'];
+    function cuando(d) { var n = Math.floor((inicioDia(d) - hoy) / DIA); return (n <= 0 ? 'las ' : n === 1 ? 'mañana a las ' : 'el ' + fDia(d) + ' a las ') + fHora(d); }
+    // Luna vacía de curso: desde ahora hasta que termine el día
+    function luna(ms) { return M.estadoLuna(M.posiciones(new Date(ms), CL)); }
+    var paso = 15 * 60000, ini = null, e0 = luna(+ahora);
+    if (e0.vacia) ini = +ahora;
+    else for (var t = +ahora + paso; t < +man; t += paso) if (luna(t).vacia) { var a = t - paso, b = t; for (var k = 0; k < 6; k++) { var m = (a + b) / 2; if (luna(m).vacia) b = m; else a = m; } ini = b; break; }
+    if (ini !== null) {
+      var fin = new Date(ini + luna(ini).horasACambioSigno * 3600000), sig = S[(M.signoDe(M.posiciones(new Date(ini), ['luna']).luna.lon) + 1) % 12].n;
+      antes.push({ cls: 'medio', etq: 'Luna vacía de curso', txt: (e0.vacia ? 'La Luna está vacía de curso hasta ' : 'La Luna queda vacía de curso desde las ' + fHora(new Date(ini)) + ' hasta ') + cuando(fin) + ', cuando entra en ' + sig + '. En esas horas mejor no empezar nada importante: sirven para terminar, ordenar y descansar.' });
+    }
+    // El mejor momento de lo que queda del día para empezar algo
+    var d0 = Math.ceil(+ahora / 1800000) * 1800000, ms = R.escanear({ desde: new Date(d0), hasta: new Date(+man - 1), lat: l.lat, lon: l.lon, accion: 'general', natal: est.natal, pasoMin: 30, zona: l.zona, horaMin: 7, horaMax: 23 });
+    if (ms.length) {
+      var v = R.ventanas(ms, 30, 1)[0], franja = 'de ' + fHora(v.inicio) + ' a ' + fHora(v.fin);
+      antes.push(v.puntaje >= 62 ? { cls: 'bien', etq: 'Mejor momento', txt: 'Tu mejor momento de hoy para empezar algo es ' + franja + ' (' + R.etiqueta(v.puntaje).toLowerCase() + ', ' + v.puntaje + ' puntos).' }
+        : v.puntaje >= 45 ? { cls: '', etq: 'Mejor momento', txt: 'Hoy ninguna franja destaca. La mejor disponible para empezar algo es ' + franja + '.' }
+        : { cls: 'mal', etq: 'Mejor momento', txt: 'Hoy no es un buen día para comienzos importantes: si puedes, déjalos para otro día. Lo menos desfavorable es ' + franja + '.' });
+    }
+    // Cumpleaños astrológico: el Sol vuelve a su lugar natal
+    if (window.Calculos) {
+      var rv = Calculos.revolucionSolar(est.natal, est.nac, ahora, l.lat, l.lon);
+      if (ahora - rv.inicio < 2 * DIA) antes.unshift({ cls: 'bien', etq: 'Tu año nuevo', txt: 'Tu año solar nuevo empezó ' + (rv.inicio >= hoy ? 'hoy a las ' + fHora(rv.inicio) : 'el ' + fDiaHora(rv.inicio)) + ', cuando el Sol volvió al punto exacto donde estaba al nacer. Buen momento para proponerte algo para este ciclo.' });
+      else if (rv.fin - hoy <= 7 * DIA) despues.push({ cls: '', etq: 'Tu año nuevo', txt: 'Tu cumpleaños astrológico es ' + enDias(Math.floor((inicioDia(rv.fin) - hoy) / DIA)) + ' (' + fDiaHora(rv.fin) + '): ahí empieza tu año solar nuevo. Estos días sirven para hacer balance del que termina.' });
+      // Número del día (numerología), solo en el plan completo
+      if (esPago()) {
+        var nd = Calculos.numerologia('', est.perfil.fecha, ymd(hoy)).diaPersonal;
+        despues.push({ cls: '', etq: 'Tu número de hoy', txt: 'Hoy es un día ' + nd + ' para ti: ' + NUM_DIA[nd] + '.' });
+      }
+    }
+    return antes.concat(out, despues);
   }
+  var NUM_DIA = { 1: 'para empezar y decidir', 2: 'para cooperar y escuchar', 3: 'para expresarte y disfrutar', 4: 'para ordenar y avanzar con lo pendiente', 5: 'de cambios e imprevistos, para mantenerte flexible',
+    6: 'para la familia y las responsabilidades', 7: 'para pensar, estudiar y bajar el ritmo', 8: 'para gestiones, dinero y decisiones prácticas', 9: 'para cerrar y soltar' };
   function htmlDiario(items) {
     return '<div class="tarjeta"><h2>Hoy en tu cielo</h2>' + (items.length
       ? '<ul class="lista">' + items.map(function (x) { return '<li><span class="chip ' + x.cls + '" style="margin:0 0 4px">' + x.etq + '</span><div>' + h(x.txt) + '</div></li>'; }).join('') + '</ul>'
-      : '<p class="suave">Hoy no hay retrogradaciones de Mercurio, Venus o Marte, ni eclipses cerca, ni grandes tránsitos sobre tu carta. Un día sin avisos especiales.</p>') + '</div>';
+      : '<p class="suave">Hoy no hay avisos especiales sobre tu carta.</p>') + '</div>';
   }
   function renderInicio() {
     var per = persona();
@@ -241,7 +274,7 @@
       '<div class="hero"><div class="quien"><div class="foto">' + Personas.retrato(per, 136) + '<button type="button" id="cambiarAstro" class="cambiar" title="Cambiar de astrólogo" aria-label="Cambiar de astrólogo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button></div><b>' + per.n + '</b><span>' + per.rol + '</span></div>' +
       '<div class="consulta"><p class="saludo">Hola, ' + h(est.perfil.nombre) + '</p><h1>¿Quieres consultarme algo?</h1><div id="cZona"></div></div></div>' +
       '<blockquote class="pensar"><span id="pensarEtq"></span><p id="pensarTxt"></p></blockquote>' +
-      htmlDiario(diarioHoy(hoy, sem, c)) +
+      htmlDiario(diarioHoy(hoy, sem, c, ahora)) +
       '<div class="tarjeta"><h2>Tus próximos 7 días</h2>' + htmlSemana(sem) + '</div>' +
       '<div class="tarjeta clima"><div class="seg" id="seg">' + vistas.map(function (v, i) { return '<button data-i="' + i + '">' + v.etq + '</button>'; }).join('') + '</div>' +
       '<div class="carrusel" id="carrusel">' + vistas.map(function (v) {
