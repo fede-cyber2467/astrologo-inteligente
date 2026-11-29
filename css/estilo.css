@@ -223,5 +223,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .semana-caja .semana::-webkit-scrollbar { display: none; }
 .dia.hoy { border-color: var(--oro); box-shadow: inset 0 0 0 1px var(--oro); }
 .panel .pensar { margin: 14px auto 10px; padding: 12px 6px 0; border-top: 1px solid var(--borde); } .panel .pensar p { font-size: clamp(1.05rem, 3.2vw, 1.25rem); }
-.config { padding: 12px 14px; border: 1px solid var(--borde); border-radius: 14px; background: color-mix(in srgb, var(--panel) 80%, transparent); } .config-t { margin: 0 0 8px; }
-.config.destacar { animation: destacar 1.6s ease; } @keyframes destacar { 0%, 60% { border-color: var(--oro); box-shadow: 0 0 0 3px color-mix(in srgb, var(--oro) 35%, transparent); } 100% { box-shadow: none; } }
+.config { padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--azul) 45%, transparent); border-left: 4px solid var(--azul); border-radius: 14px; background: color-mix(in srgb, var(--azul) 11%, var(--panel)); }
+.config-t { margin: 0 0 8px; color: var(--azul); font-family: inherit; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; }
+.config .nota { color: var(--texto); opacity: .82; }
+.config.destacar { animation: destacar 1.6s ease; } @keyframes destacar { 0%, 60% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 40%, transparent); } 100% { box-shadow: none; } }
