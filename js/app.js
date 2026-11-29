@@ -33,8 +33,18 @@
   var perfiles = leer('astro.perfiles', []);
   var est = { perfil: null, natal: null, nac: null, tab: 'inicio', hecho: {} };
 
-  function activar(id) {
-    est.perfil = perfiles.filter(function (p) { return p.id === id; })[0] || perfiles[0] || null;
+  /* Hay una sola carta principal: la de quien usa la app. Las demás son personas guardadas solo para comparar en Vínculos. */
+  var MAX_PERSONAS = 5, faltaElegir = false;
+  function principal() { return perfiles.filter(function (p) { return p.principal; })[0] || null; }
+  function personas() { return perfiles.filter(function (p) { return !p.principal; }); }
+  function fijarPrincipal(p) { perfiles.forEach(function (x) { x.principal = x === p; }); guardar('astro.perfiles', perfiles); }
+  // Quien ya tenía cartas guardadas de antes: si hay una sola, es la principal; si hay varias, se le pregunta cuál es la suya
+  if (perfiles.length && !principal()) {
+    if (perfiles.length === 1) fijarPrincipal(perfiles[0]);
+    else { faltaElegir = true; (perfiles.filter(function (p) { return p.id === leer('astro.activo', null); })[0] || perfiles[0]).principal = true; }
+  }
+  function activar() {
+    est.perfil = principal();
     est.hecho = {};
     if (!est.perfil) { est.natal = null; return; }
     guardar('astro.activo', est.perfil.id);
@@ -368,13 +378,21 @@
   function pintarSelector() {
     $('#selPerfil').innerHTML = perfiles.map(function (p) { return '<option value="' + p.id + '">' + h(p.nombre) + '</option>'; }).join('');
     if (est.perfil) $('#selPerfil').value = est.perfil.id;
-    $('#selPerfil').hidden = $('#btnEditar').hidden = !perfiles.length;
+    $('#selPerfil').hidden = true; $('#btnNuevo').hidden = true; $('#btnEditar').hidden = !perfiles.length;
   }
 
   /* ---------- diálogo de perfil ---------- */
-  var editando = null;
-  function abrirPerfil(p) {
-    editando = p;
+  var editando = null, comoPersona = false;
+  /** Abre el formulario para una persona de Vínculos (nueva si p es null). */
+  function abrirPersona(p) {
+    if (!p && personas().length >= MAX_PERSONAS) { alert('Puedes guardar hasta ' + MAX_PERSONAS + ' personas. Quita una para agregar otra.'); return; }
+    abrirPerfil(p, true);
+  }
+  function abrirPerfil(p, persona) {
+    editando = p; comoPersona = !!persona;
+    $('#pTitulo').textContent = comoPersona ? 'Datos de la otra persona' : 'Datos de nacimiento';
+    $('#pNombre').placeholder = comoPersona ? 'Cómo se llama' : 'Cómo te llamas';
+    $('#pNombreCompletoFila').hidden = $('#pActCampo').hidden = comoPersona;
     $('#pNombre').value = p ? p.nombre : ''; $('#pNombreCompleto').value = p ? (p.nombreCompleto || '') : ''; $('#pFecha').value = p ? p.fecha : ''; $('#pHora').value = p ? p.hora : '12:00';
     ['Nac', 'Act'].forEach(function (k) {
       var x = p ? (k === 'Nac' ? p.nac : p.act) : null;
@@ -382,6 +400,7 @@
     });
     var mismo = !p || (p.nac.lat === p.act.lat && p.nac.lon === p.act.lon);
     $('#pMismo').checked = mismo; $('#pActBloque').hidden = mismo; $('#btnBorrar').hidden = !p;
+    $('#btnBorrar').textContent = comoPersona ? 'Quitar persona' : 'Borrar carta';
     $('#dlgPerfil').showModal();
   }
   /* Buscador de ciudades propio: la lista (GeoNames, CC BY 4.0) viaja con la app y se carga recién al buscar */
@@ -471,12 +490,14 @@
   function guardarPerfil(ev) {
     ev.preventDefault();
     try {
-      var nac = leerLugar('Nac'), act = $('#pMismo').checked ? nac : leerLugar('Act');
-      var p = editando || { id: 'p' + Date.now() };
+      var nac = leerLugar('Nac'), act = comoPersona || $('#pMismo').checked ? nac : leerLugar('Act');
+      var p = editando || { id: 'p' + Date.now(), principal: !comoPersona };
       p.nombre = $('#pNombre').value.trim(); p.nombreCompleto = $('#pNombreCompleto').value.trim(); p.fecha = $('#pFecha').value; p.hora = $('#pHora').value || '12:00'; p.nac = nac; p.act = act;
       if (!p.nombre || !p.fecha) throw new Error('Faltan el nombre o la fecha.');
       if (!editando) perfiles.push(p);
-      guardar('astro.perfiles', perfiles); $('#dlgPerfil').close(); activar(p.id); busq = null; pintarSelector(); mostrar(est.tab);
+      guardar('astro.perfiles', perfiles); $('#dlgPerfil').close(); activar(); busq = null; pintarSelector();
+      if (comoPersona && window.Extras) Extras.elegir(p.id);
+      mostrar(comoPersona ? 'vinculos' : est.tab);
     } catch (e) { alert(e.message); }
   }
 
@@ -506,7 +527,6 @@
   if (mqClaro && mqClaro.addEventListener) mqClaro.addEventListener('change', function (ev) { if (!leer('astro.tema', null)) ponerTema(ev.matches); });
   pintarTema();
   $('#tabs').onclick = function (e) { if (e.target.dataset.tab) mostrar(e.target.dataset.tab); };
-  $('#selPerfil').onchange = function () { activar(this.value); busq = null; mostrar(est.tab); };
   $('#btnNuevo').onclick = $('#btnPrimera').onclick = function () { abrirPerfil(null); };
   $('#btnEditar').onclick = function () { abrirPerfil(est.perfil); };
   $('#btnCancelar').onclick = function () { $('#dlgPerfil').close(); };
@@ -516,14 +536,33 @@
   document.querySelectorAll('[data-busca]').forEach(function (b) { b.onclick = function () { buscarCiudad(b.dataset.busca); }; });
   ['Nac', 'Act'].forEach(function (k) { $('#p' + k + 'Busca').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarCiudad(k); } }); });
   $('#btnBorrar').onclick = function () {
-    if (!editando || !confirm('¿Borrar la carta de ' + editando.nombre + '? No se puede deshacer.')) return;
-    perfiles = perfiles.filter(function (p) { return p !== editando; }); guardar('astro.perfiles', perfiles);
-    $('#dlgPerfil').close(); activar(null); pintarSelector(); mostrar('inicio');
+    if (!editando) return;
+    if (editando.principal) {
+      if (!confirm('¿Borrar tu carta' + (personas().length ? ' y las personas que guardaste' : '') + '? No se puede deshacer.')) return;
+      perfiles = [];
+    } else {
+      if (!confirm('¿Quitar a ' + editando.nombre + '? No se puede deshacer.')) return;
+      perfiles = perfiles.filter(function (p) { return p !== editando; });
+    }
+    var eraPersona = !editando.principal;
+    guardar('astro.perfiles', perfiles); $('#dlgPerfil').close(); activar(); pintarSelector(); mostrar(eraPersona ? 'vinculos' : 'inicio');
   };
 
-  window.App = { perfiles: function () { return perfiles; }, cartaDe: cartaDe, esPago: esPago, tablaPos: tablaPos, aplicarInvitacion: aplicarInvitacion, enlaceInvitacion: enlaceInvitacion, persona: persona, htmlFactores: htmlFactores, htmlPuntaje: htmlPuntaje, mostrar: mostrar, est: est, lugar: lugar, h: h, ymd: ymd, deYmd: deYmd, fDia: fDia, fHora: fHora, fDiaHora: fDiaHora, fConAnio: fConAnio, leer: leer, guardar: guardar, inicioDia: inicioDia };
-  activar(leer('astro.activo', null)); pintarSelector();
+  window.App = { perfiles: function () { return perfiles; }, personas: personas, abrirPersona: abrirPersona, MAX_PERSONAS: MAX_PERSONAS, cartaDe: cartaDe, esPago: esPago, tablaPos: tablaPos, aplicarInvitacion: aplicarInvitacion, enlaceInvitacion: enlaceInvitacion, persona: persona, htmlFactores: htmlFactores, htmlPuntaje: htmlPuntaje, mostrar: mostrar, est: est, lugar: lugar, h: h, ymd: ymd, deYmd: deYmd, fDia: fDia, fHora: fHora, fDiaHora: fDiaHora, fConAnio: fConAnio, leer: leer, guardar: guardar, inicioDia: inicioDia };
+  activar(); pintarSelector();
+  /** Una sola vez, a quien traía varias cartas de antes: elegir cuál es la suya. */
+  function elegirPrincipal() {
+    var d = document.createElement('dialog');
+    d.innerHTML = '<h2>¿Cuál de estas cartas es la tuya?</h2><p class="nota">Desde ahora la app trabaja con una sola carta, la tuya: el inicio, el pronóstico y la elección de momentos son para ella. Las demás quedan guardadas en Vínculos, para ver tu compatibilidad con cada persona.</p>' +
+      perfiles.map(function (p, i) { return '<p><button type="button" class="sec" data-i="' + i + '" style="width:100%">' + h(p.nombre) + '</button></p>'; }).join('');
+    d.addEventListener('cancel', function (ev) { ev.preventDefault(); });
+    d.onclick = function (ev) {
+      var i = ev.target.dataset && ev.target.dataset.i; if (i === undefined) return;
+      fijarPrincipal(perfiles[+i]); faltaElegir = false; d.close(); d.remove(); activar(); busq = null; pintarSelector(); mostrar('inicio');
+    };
+    document.body.appendChild(d); d.showModal();
+  }
   // Las pantallas de prueba (voces y comparación de modelos) se ven solo trabajando en la compu, no en la app pública
   if (window.Capacitor || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.querySelectorAll('[data-tab=voces], [data-tab=comparar]').forEach(function (b) { b.hidden = true; });
-  window.addEventListener('DOMContentLoaded', function () { mostrar('inicio'); if (window.Biblioteca) Biblioteca.iniciar(); });
+  window.addEventListener('DOMContentLoaded', function () { mostrar('inicio'); if (faltaElegir) elegirPrincipal(); if (window.Biblioteca) Biblioteca.iniciar(); });
 })();

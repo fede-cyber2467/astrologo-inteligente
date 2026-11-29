@@ -23,7 +23,7 @@
     'Vínculo mixto': 'muestran tanto a favor como para trabajar: el vínculo depende de cómo manejen las diferencias.',
     'Vínculo desafiante': 'marcan más roces que facilidades. No es una sentencia: indica dónde va a hacer falta más paciencia y acuerdos claros.'
   };
-  function otros() { return A.perfiles().filter(function (p) { return p.id !== A.est.perfil.id; }); }
+  function otros() { return A.personas(); }
   /** Datos de compatibilidad con otra carta guardada. `quien` es el perfil; devuelve null si no hay con quién comparar. */
   function compatibilidad(quien, tipo) {
     var yo = A.est.perfil, s = C.sinastria(A.est.natal, A.cartaDe(quien).natal, { nombreA: yo.nombre, nombreB: quien.nombre, tipo: tipo });
@@ -35,13 +35,18 @@
     var el = document.querySelector('#tab-vinculos'), yo = A.est.perfil, lista = otros();
     var intro = '<div class="tarjeta"><h2>Compatibilidad</h2><p class="suave">Compara tu carta con la de otra persona: pareja, amistad, familia o trabajo.</p>';
     if (!A.esPago()) { el.innerHTML = candado('Compatibilidad entre dos cartas', 'Superpone tu carta con la de otra persona y te dice, en palabras simples, dónde fluye el vínculo y dónde pide trabajo.'); return; }
-    if (!lista.length) { el.innerHTML = intro + '<p>Para empezar, carga la carta de la otra persona con el botón <b>+ Carta</b> y vuelve a esta pestaña con tu carta activa.</p></div>'; return; }
+    if (!lista.length) {
+      el.innerHTML = intro + '<p>Para empezar, agrega a la otra persona con su fecha, hora y lugar de nacimiento. Queda guardada aquí, solo para comparar con tu carta.</p><p><button id="vAgregar" type="button">Agregar persona</button></p></div>';
+      el.querySelector('#vAgregar').onclick = function () { A.abrirPersona(null); };
+      return;
+    }
     var quien = lista.filter(function (p) { return p.id === vinc.otro; })[0] || lista[0];
     vinc.otro = quien.id;
     var s = compatibilidad(quien, vinc.tipo);
     el.innerHTML = intro +
       '<div class="fila"><label>La carta de ' + h(yo.nombre) + ' con<select id="vOtro">' + lista.map(function (p) { return '<option value="' + p.id + '"' + (p.id === quien.id ? ' selected' : '') + '>' + h(p.nombre) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Tipo de vínculo<select id="vTipo">' + TIPOS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === vinc.tipo ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label></div></div>' +
+      '<label>Tipo de vínculo<select id="vTipo">' + TIPOS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === vinc.tipo ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<p><button class="sec" id="vEditar" type="button">Editar o quitar a ' + h(quien.nombre) + '</button> ' + (lista.length < A.MAX_PERSONAS ? '<button class="sec" id="vAgregar" type="button">Agregar persona</button>' : '') + '</p></div>' +
       '<div class="tarjeta clima"><div class="tono-gral ' + s.tono.cls + '"><i></i>' + s.tono.txt + '</div><p>' + h(s.resumen) + '</p>' +
       (s.une ? '<p><b>Lo que más los une:</b> ' + h(minus(s.une.frase)) + '</p>' : '') + (s.pide ? '<p><b>Lo que más trabajo les pide:</b> ' + h(minus(s.pide.frase)) + '</p>' : '') + '</div>' +
       '<div class="grilla">' + s.areas.map(function (a) { return '<div class="tarjeta"><h3>' + a.nombre + ' <span class="chip ' + a.cls + '">' + a.etiqueta + '</span></h3><p>' + h(a.texto) + '</p></div>'; }).join('') + '</div>' +
@@ -51,6 +56,8 @@
       '</ul><p class="suave">' + s.casasTexto.map(h).join(' ') + '</p></details>' +
       '<p class="nota">La compatibilidad astrológica muestra facilidades y desafíos: ninguna carta garantiza ni impide un vínculo. Si alguna hora de nacimiento es aproximada, los contactos con el Ascendente pueden no ser exactos.</p>';
     el.querySelector('#vOtro').onchange = function () { vinc.otro = this.value; renderVinculos(); };
+    el.querySelector('#vEditar').onclick = function () { A.abrirPersona(quien); };
+    if (el.querySelector('#vAgregar')) el.querySelector('#vAgregar').onclick = function () { A.abrirPersona(null); };
     el.querySelector('#vTipo').onchange = function () { vinc.tipo = this.value; renderVinculos(); };
   }
 
@@ -105,5 +112,5 @@
   }
 
   window.Extras = { renderVinculos: renderVinculos, htmlRevolucion: htmlRevolucion, enlazarRevolucion: enlazarRevolucion, htmlNumerologia: htmlNumerologia,
-    compatibilidad: compatibilidad, revolucion: revolucion, numeros: numeros, otros: otros };
+    elegir: function (id) { vinc.otro = id; }, compatibilidad: compatibilidad, revolucion: revolucion, numeros: numeros, otros: otros };
 })();

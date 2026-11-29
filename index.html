@@ -7,7 +7,7 @@
 <title>Uraluna</title>
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <script>(function () { var t = null; try { t = JSON.parse(localStorage.getItem("astro.tema")); } catch (e) {} var claro = t ? t === "claro" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches); if (claro) document.documentElement.dataset.tema = "claro"; })();</script>
-<link rel="stylesheet" href="css/estilo.css?v=1795919213">
+<link rel="stylesheet" href="css/estilo.css?v=1795921898">
 </head>
 <body>
 <header class="barra">
@@ -16,7 +16,7 @@
     <span id="cuentaChip" class="chip bien" hidden></span>
     <select id="selPerfil" aria-label="Carta activa"></select>
     <button id="btnEditar" class="sec">Editar</button>
-    <button id="btnNuevo" class="sec">+ Carta</button>
+    <button id="btnNuevo" class="sec" hidden>+ Carta</button>
     <button id="btnTema" class="sec" type="button">☀ Claro</button>
   </div>
 </header>
@@ -53,9 +53,9 @@
 
 <dialog id="dlgPerfil">
   <form method="dialog" id="frmPerfil">
-    <h2>Datos de nacimiento</h2>
+    <h2 id="pTitulo">Datos de nacimiento</h2>
     <label>Nombre <input id="pNombre" required placeholder="Cómo te llamas"></label>
-    <label>Nombre completo de nacimiento (opcional, para la numerología) <input id="pNombreCompleto" autocomplete="off" placeholder="Nombres y apellidos, como en tu partida"></label>
+    <label id="pNombreCompletoFila">Nombre completo de nacimiento (opcional, para la numerología) <input id="pNombreCompleto" autocomplete="off" placeholder="Nombres y apellidos, como en tu partida"></label>
     <div class="fila">
       <label>Fecha <input id="pFecha" type="date" required></label>
       <label>Hora <input id="pHora" type="time" required value="12:00"></label>
@@ -73,7 +73,7 @@
         <label>Zona horaria <input id="pNacZona" required placeholder="America/Argentina/Buenos_Aires"></label>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset id="pActCampo">
       <legend>Dónde vives ahora (para elegir momentos)</legend>
       <label class="check"><input type="checkbox" id="pMismo" checked> El mismo lugar</label>
       <div id="pActBloque" hidden>
@@ -97,21 +97,21 @@
   </form>
 </dialog>
 
-<script src="js/vendor/astronomy.browser.min.js?v=1795919213"></script>
-<script src="js/motor.js?v=1795919213"></script>
-<script src="js/reglas.js?v=1795919213"></script>
-<script src="js/calculos.js?v=1795919213"></script>
-<script src="js/textos.js?v=1795919213"></script>
-<script src="js/personas.js?v=1795919213"></script>
+<script src="js/vendor/astronomy.browser.min.js?v=1795921898"></script>
+<script src="js/motor.js?v=1795921898"></script>
+<script src="js/reglas.js?v=1795921898"></script>
+<script src="js/calculos.js?v=1795921898"></script>
+<script src="js/textos.js?v=1795921898"></script>
+<script src="js/personas.js?v=1795921898"></script>
 <script src="js/vendor/supabase.js"></script>
-<script src="js/cuenta.js?v=1795919213"></script>
-<script src="js/app.js?v=1795919213"></script>
-<script src="js/extras.js?v=1795919213"></script>
+<script src="js/cuenta.js?v=1795921898"></script>
+<script src="js/app.js?v=1795921898"></script>
+<script src="js/extras.js?v=1795921898"></script>
 <script src="js/biblioteca.js"></script>
 <script src="js/manual.js"></script>
-<script src="js/confidente.js?v=1795919213"></script>
-<script src="js/confidente-ui.js?v=1795919213"></script>
+<script src="js/confidente.js?v=1795921898"></script>
+<script src="js/confidente-ui.js?v=1795921898"></script>
 <script src="js/comparar.js"></script>
-<script src="js/voces.js?v=1795919213"></script>
+<script src="js/voces.js?v=1795921898"></script>
 </body>
 </html>
