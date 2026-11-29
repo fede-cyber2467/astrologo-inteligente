@@ -182,13 +182,13 @@
       { etq: 'Hoy', que: 'Día', pens: 'Para pensar hoy', cl: R.clima(est.natal, hoy, new Date(+hoy + DIA), true) },
       { etq: 'Semana', que: 'Semana', pens: 'Para pensar esta semana', cl: R.clima(est.natal, hoy, new Date(+hoy + 7 * DIA)) },
       { etq: fF(ahora, { month: 'long' }).replace(/^./, function (x) { return x.toUpperCase(); }), que: 'Mes', pens: 'Para pensar este mes', cl: R.clima(est.natal, m0, m1) }];
-    // Tono general: el del día de hoy, y el promedio de los días de la semana y del mes
+    // Tono general: el del día de hoy y el promedio de la semana. El mes no lleva valoración: es un lapso demasiado largo para etiquetarlo entero
     function media(d) { var s = 0; d.forEach(function (x) { s += x.tono; }); return d.length ? s / d.length : 0; }
-    var diasMes = []; for (var d0 = m0; d0 < m1; d0 = new Date(+d0 + 7 * DIA)) R.semanal(est.natal, d0).dias.forEach(function (x) { if (x.fecha < m1) diasMes.push(x); });
-    vistas[0].tn = T.tono(sem.dias[0].tono, 'Día'); vistas[1].tn = T.tono(media(sem.dias), 'Semana'); vistas[2].tn = T.tono(media(diasMes), 'Mes');
+    vistas[0].tn = T.tono(sem.dias[0].tono, 'Día'); vistas[1].tn = T.tono(media(sem.dias), 'Semana');
     vistas[1].extra = '<h3>Día por día</h3>' + htmlSemana(sem);
     // Cuando el tono general y el del tema principal no coinciden, una frase los une para que no se contradigan
     function puente(v) {
+      if (!v.tn) return '';
       var fem = v.que === 'Semana', top = v.cl.areas.filter(function (x) { return x.casa === v.tx.casa; })[0];
       if (v.tn.cls === 'bien' && !v.tx.bueno) return 'En general ' + (fem ? 'la' : 'el') + ' ' + v.que.toLowerCase() + ' acompaña, pero este tema te pide más. ';
       if (v.tn.cls === 'mal' && top && top.tono > 1.5) return 'En general ' + (fem ? 'la' : 'el') + ' ' + v.que.toLowerCase() + ' pide cuidado, pero este tema viene a favor. ';
@@ -201,7 +201,7 @@
       '<blockquote class="pensar"><span id="pensarEtq"></span><p id="pensarTxt"></p></blockquote>' +
       '<div class="tarjeta clima"><div class="seg" id="seg">' + vistas.map(function (v, i) { return '<button data-i="' + i + '">' + v.etq + '</button>'; }).join('') + '</div>' +
       '<div class="carrusel" id="carrusel">' + vistas.map(function (v) {
-        return '<div class="panel"><div class="tono-gral ' + v.tn.cls + '"><i></i>' + v.tn.txt + '</div><h2 class="bueno">' + h(v.que + ' ' + T.AREA[v.tx.casa].de) + '</h2><p>' + h(puente(v) + v.tx.texto) + '</p>' +
+        return '<div class="panel">' + (v.tn ? '<div class="tono-gral ' + v.tn.cls + '"><i></i>' + v.tn.txt + '</div>' : '') + '<h2 class="bueno">' + h(v.que + ' ' + T.AREA[v.tx.casa].de) + '</h2><p>' + h(puente(v) + v.tx.texto) + '</p>' +
           '<details><summary>¿Por qué?</summary><p class="suave">Áreas de tu vida más activadas (barra más larga, más movimiento; verde fluye, rojo exige) y qué las mueve en tu carta:</p>' + detalleClima(v.cl) + (v.extra || '') + '</details></div>';
       }).join('') + '</div></div>' +
       '<details class="tarjeta plegable"><summary>Para profundizar: el cielo de este momento</summary>' +
