@@ -169,6 +169,49 @@
       }).join('') + '</div>';
     $('#tab-inicio').querySelectorAll('[data-per]').forEach(function (b) { b.onclick = function () { guardar('astro.persona', b.dataset.per); renderInicio(); window.scrollTo(0, 0); }; });
   }
+  /* ---------- El diario de hoy: avisos que valen para este día en particular ---------- */
+  var RETRO = {
+    mercurio: 'Repasa antes de enviar, firmar o comprar: es tiempo de revisar mensajes, papeles y planes, más que de estrenar.',
+    venus: 'Tiempo de revisar afectos, gustos y gastos. Mejor no decidir ahora cambios grandes de imagen ni compromisos nuevos.',
+    marte: 'La energía va hacia adentro: baja la velocidad y termina lo empezado antes de abrir frentes nuevos.'
+  };
+  var DIRECTO = { mercurio: 'Se destraban las conversaciones, los trámites y los planes que venían demorados.', venus: 'Se aclaran los afectos y las decisiones de dinero que estaban en revisión.', marte: 'Vuelve el empuje: lo que estaba frenado puede retomarse.' };
+  function zona(lon) { var a = T.AREA[est.natal.casaDe(lon)]; return a.corto === 'Tú' ? 'lo personal' : a.corto.charAt(0).toLowerCase() + a.corto.slice(1); }
+  function enDias(n) { return n <= 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
+  /** Devuelve los avisos de hoy: retrogradaciones de Mercurio, Venus y Marte, eclipses y lunaciones cercanas, y grandes tránsitos activos. */
+  function diarioHoy(hoy, sem, cielo) {
+    var out = [], man = new Date(+hoy + DIA), ids = ['mercurio', 'venus', 'marte'];
+    var est3 = M.estaciones(new Date(+hoy - 3 * DIA), new Date(+hoy + 130 * DIA)).filter(function (e) { return ids.indexOf(e.planeta) >= 0; });
+    ids.forEach(function (id) {
+      var mias = est3.filter(function (e) { return e.planeta === id; }), n = P[id].n, lon = cielo.pos[id].lon;
+      var deHoy = mias.filter(function (e) { return e.fecha >= hoy && e.fecha < man; })[0];
+      var prox = mias.filter(function (e) { return e.fecha >= man; })[0], previa = mias.filter(function (e) { return e.fecha < hoy; }).pop();
+      if (deHoy) out.push({ cls: deHoy.retro ? 'medio' : 'bien', etq: 'Retrogradación', txt: 'Hoy ' + n + (deHoy.retro ? ' empieza a retrogradar' : ' retoma el movimiento directo') + ', en tu zona de ' + zona(lon) + '. ' + (deHoy.retro ? RETRO : DIRECTO)[id] });
+      else if (cielo.pos[id].retro) out.push({ cls: 'medio', etq: 'Retrogradación', txt: n + ' está retrógrado' + (prox && !prox.retro ? ' hasta el ' + fDia(prox.fecha) : '') + ', en tu zona de ' + zona(lon) + '. ' + RETRO[id] });
+      else if (prox && prox.retro && prox.fecha - hoy <= 4 * DIA) out.push({ cls: 'medio', etq: 'Retrogradación', txt: n + ' empieza a retrogradar ' + enDias(Math.round((prox.fecha - hoy) / DIA)) + ' (' + fDia(prox.fecha) + '). Conviene cerrar ahora lo que dependa de ' + T.TEMA[id] + '.' });
+      else if (previa && !previa.retro) out.push({ cls: 'bien', etq: 'Retrogradación', txt: n + ' ya está directo desde el ' + fDia(previa.fecha) + '. ' + DIRECTO[id] });
+    });
+    var cerca = function (e) { var n = Math.floor((inicioDia(e.fecha) - hoy) / DIA); return n < 0 ? 'fue el ' + fDia(e.fecha) + ' y todavía se siente' : n === 0 ? 'es hoy, a las ' + fHora(e.fecha) : 'es ' + enDias(n) + ' (' + fDia(e.fecha) + ')'; };
+    R.conCasa(est.natal, M.eclipses(new Date(+hoy - 3 * DIA), new Date(+hoy + 14 * DIA))).forEach(function (e) {
+      var solar = e.tipo.indexOf('solar') >= 0, donde = e.casa === 1 ? 'lo personal: tu cuerpo, tu imagen y tus comienzos' : T.CASA[e.casa];
+      out.push({ cls: 'medio', etq: 'Eclipse', txt: e.tipo + ' en ' + S[M.signoDe(e.lon)].n + ': ' + cerca(e) + '. ' + (solar ? 'Abre una etapa nueva en ' : 'Saca a la luz o cierra algo en ') + donde + '.' +
+        (e.toca.length ? ' Toca de cerca tu ' + e.toca.map(function (x) { return x.punto; }).join(' y tu ') + ' natal, así que lo vas a sentir en primera persona.' : '') + ' Los eclipses marcan giros: conviene observar qué se mueve antes de decidir a las apuradas.' });
+    });
+    var ecl = out.filter(function (x) { return x.etq === 'Eclipse'; }).length;
+    R.conCasa(est.natal, M.lunaciones(hoy, new Date(+hoy + 2 * DIA))).forEach(function (e) {
+      if (!ecl) out.push({ cls: '', etq: e.tipo, txt: e.tipo + ' en ' + S[M.signoDe(e.lon)].n + ': ' + cerca(e) + '. ' + T.fraseLunacion(e) });
+    });
+    sem.lentos.filter(function (t) { return t.desde < man && t.hasta >= hoy; }).sort(function (a, b) { return a.orbeMin - b.orbeMin; }).slice(0, 2).forEach(function (t) {
+      var exHoy = t.exactos.some(function (x) { return x >= hoy && x < man; });
+      out.push({ cls: t.asp.tipo === 'armonico' ? 'bien' : t.asp.tipo === 'tenso' ? 'mal' : '', etq: 'Gran tránsito', txt: 'Estás en medio de un proceso largo' + (exHoy ? ', que hoy llega a su punto exacto' : '') + ': ' + T.fraseTransito(t) + (t.abiertoFin ? ' Sigue activo después de esta semana.' : ' Activo hasta el ' + fDia(t.hasta) + '.') });
+    });
+    return out;
+  }
+  function htmlDiario(items) {
+    return '<div class="tarjeta"><h2>Hoy en tu cielo</h2>' + (items.length
+      ? '<ul class="lista">' + items.map(function (x) { return '<li><span class="chip ' + x.cls + '" style="margin:0 0 4px">' + x.etq + '</span><div>' + h(x.txt) + '</div></li>'; }).join('') + '</ul>'
+      : '<p class="suave">Hoy no hay retrogradaciones de Mercurio, Venus o Marte, ni eclipses cerca, ni grandes tránsitos sobre tu carta. Un día sin avisos especiales.</p>') + '</div>';
+  }
   function renderInicio() {
     var per = persona();
     if (!per) return renderElegirAstrologo();
@@ -198,6 +241,7 @@
       '<div class="hero"><div class="quien"><div class="foto">' + Personas.retrato(per, 136) + '<button type="button" id="cambiarAstro" class="cambiar" title="Cambiar de astrólogo" aria-label="Cambiar de astrólogo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button></div><b>' + per.n + '</b><span>' + per.rol + '</span></div>' +
       '<div class="consulta"><p class="saludo">Hola, ' + h(est.perfil.nombre) + '</p><h1>¿Quieres consultarme algo?</h1><div id="cZona"></div></div></div>' +
       '<blockquote class="pensar"><span id="pensarEtq"></span><p id="pensarTxt"></p></blockquote>' +
+      htmlDiario(diarioHoy(hoy, sem, c)) +
       '<div class="tarjeta"><h2>Tus próximos 7 días</h2>' + htmlSemana(sem) + '</div>' +
       '<div class="tarjeta clima"><div class="seg" id="seg">' + vistas.map(function (v, i) { return '<button data-i="' + i + '">' + v.etq + '</button>'; }).join('') + '</div>' +
       '<div class="carrusel" id="carrusel">' + vistas.map(function (v) {
@@ -548,7 +592,7 @@
     guardar('astro.perfiles', perfiles); $('#dlgPerfil').close(); activar(); pintarSelector(); mostrar(eraPersona ? 'vinculos' : 'inicio');
   };
 
-  window.App = { perfiles: function () { return perfiles; }, personas: personas, abrirPersona: abrirPersona, MAX_PERSONAS: MAX_PERSONAS, cartaDe: cartaDe, esPago: esPago, tablaPos: tablaPos, aplicarInvitacion: aplicarInvitacion, enlaceInvitacion: enlaceInvitacion, persona: persona, htmlFactores: htmlFactores, htmlPuntaje: htmlPuntaje, mostrar: mostrar, est: est, lugar: lugar, h: h, ymd: ymd, deYmd: deYmd, fDia: fDia, fHora: fHora, fDiaHora: fDiaHora, fConAnio: fConAnio, leer: leer, guardar: guardar, inicioDia: inicioDia };
+  window.App = { diarioHoy: diarioHoy, perfiles: function () { return perfiles; }, personas: personas, abrirPersona: abrirPersona, MAX_PERSONAS: MAX_PERSONAS, cartaDe: cartaDe, esPago: esPago, tablaPos: tablaPos, aplicarInvitacion: aplicarInvitacion, enlaceInvitacion: enlaceInvitacion, persona: persona, htmlFactores: htmlFactores, htmlPuntaje: htmlPuntaje, mostrar: mostrar, est: est, lugar: lugar, h: h, ymd: ymd, deYmd: deYmd, fDia: fDia, fHora: fHora, fDiaHora: fDiaHora, fConAnio: fConAnio, leer: leer, guardar: guardar, inicioDia: inicioDia };
   activar(); pintarSelector();
   /** Una sola vez, a quien traía varias cartas de antes: elegir cuál es la suya. */
   function elegirPrincipal() {

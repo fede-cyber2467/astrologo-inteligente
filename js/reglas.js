@@ -330,5 +330,5 @@
     return o;
   }
 
-  return { clima: clima, ACCIONES: ACCIONES, ACC: ACC, puntuar: puntuar, etiqueta: etiqueta, escanear: escanear, ventanas: ventanas, anual: anual, mensual: mensual, semanal: semanal, tonoTransito: tonoTransito };
+  return { clima: clima, ACCIONES: ACCIONES, ACC: ACC, puntuar: puntuar, etiqueta: etiqueta, escanear: escanear, ventanas: ventanas, anual: anual, mensual: mensual, semanal: semanal, tonoTransito: tonoTransito, conCasa: conCasa };
 });

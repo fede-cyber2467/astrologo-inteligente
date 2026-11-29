@@ -307,7 +307,12 @@
     for (var i = 1; i <= dias; i++) {
       var d = new Date(+desde + i * DIA), cur = posiciones(d, ids);
       ids.forEach(function (id) {
-        if (prev[id].retro !== cur[id].retro) out.push({ planeta: id, fecha: d, retro: cur[id].retro, lon: cur[id].lon });
+        if (prev[id].retro !== cur[id].retro) {
+          // se afina el momento del cambio dentro del día (la velocidad cruza por cero)
+          var a = +d - DIA, b = +d;
+          for (var k = 0; k < 12; k++) { var m = (a + b) / 2; if (posiciones(new Date(m), [id])[id].retro === prev[id].retro) a = m; else b = m; }
+          out.push({ planeta: id, fecha: new Date(b), retro: cur[id].retro, lon: posiciones(new Date(b), [id])[id].lon });
+        }
       });
       prev = cur;
     }
