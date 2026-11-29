@@ -77,7 +77,7 @@
       (clave ? '<a href="#" class="nota" id="cInvitar2" hidden>Invitar</a>' : '') + (puede ? '<a href="#" class="nota" id="cVerClave" hidden>' + (conCuenta ? 'Cuenta' : 'Clave') + '</a>' : '') + '</div>' +
       '<div class="sugerencias" id="cSug">' + ['¿Cómo viene mi semana?', '¿Cuándo me conviene firmar un contrato?', 'Quiero viajar el mes que viene', '¿Cuál es el tema de mi año?'].map(function (s) { return '<button type="button">' + s + '</button>'; }).join('') + '</div>' +
       '<div class="chat" id="cChat"></div>' +
-      '<div class="config" id="cPanel" hidden>' +
+      '<div class="config" id="cPanel" hidden><h3 class="config-t">Cuenta y suscripción</h3>' +
       (conCuenta ? '<p class="nota">Sesión iniciada como <b>' + A.h(Cuenta.correo()) + '</b>. <a href="#" id="cSalir">Cerrar sesión</a></p>' +
           '<p class="nota">' + AVISO_IA + '</p>' +
           '<p class="nota">' + enlacesSuscripcion() + ' · <a href="#" id="cEliminar">Eliminar mi cuenta</a></p><p class="nota" id="cEliminarMsg"></p>'
@@ -213,6 +213,8 @@
     if (!ultimo || !document.body.contains(ultimo)) return;
     var pn = ultimo.querySelector('#cPanel'); if (!pn) return;
     pn.hidden = false; pn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Se abre en el mismo inicio: un resalte breve para que se note dónde quedó
+    pn.classList.remove('destacar'); void pn.offsetWidth; pn.classList.add('destacar');
   }
   window.ConfidenteUI = { montar: montar, local: local, abrirCuenta: abrirCuenta };
 })();
