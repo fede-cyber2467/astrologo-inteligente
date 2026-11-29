@@ -146,10 +146,10 @@
   function lista(items, vacio) { return items.length ? '<ul class="lista">' + items.join('') + '</ul>' : '<p class="suave">' + vacio + '</p>'; }
 
   /* ---------- INICIO ---------- */
-  function htmlSemana(sem) {
-    return '<div class="semana">' + sem.dias.map(function (d) {
-      var p = Math.max(5, Math.min(95, 50 + d.tono * 7));
-      return '<div class="dia"><b>' + fDiaCorto(d.fecha) + '</b><div class="tono" style="background:' + color(p) + '"></div>' + T.fraseTono(d.tono) +
+  function htmlSemana(sem, marcarHoy) {
+    return '<div class="semana">' + sem.dias.map(function (d, i) {
+      var p = Math.max(5, Math.min(95, 50 + d.tono * 7)), hoy = marcarHoy && i === 0;
+      return '<div class="dia' + (hoy ? ' hoy' : '') + '"><b>' + (hoy ? 'Hoy' : fDiaCorto(d.fecha)) + '</b><div class="tono" style="background:' + color(p) + '"></div>' + T.fraseTono(d.tono) +
         '<div class="suave">' + T.AREA[d.lunaCasa].corto + '</div></div>';
     }).join('') + '</div>';
   }
@@ -240,6 +240,14 @@
   }
   var NUM_DIA = { 1: 'para empezar y decidir', 2: 'para cooperar y escuchar', 3: 'para expresarte y disfrutar', 4: 'para ordenar y avanzar con lo pendiente', 5: 'de cambios e imprevistos, para mantenerte flexible',
     6: 'para la familia y las responsabilidades', 7: 'para pensar, estudiar y bajar el ritmo', 8: 'para gestiones, dinero y decisiones prácticas', 9: 'para cerrar y soltar' };
+  /** Los avisos del día dentro de la vista Hoy: los tres primeros a la vista y el resto plegado. */
+  function htmlAvisos(items) {
+    if (!items.length) return '';
+    function li(x) { return '<li><span class="chip ' + x.cls + '">' + x.etq + '</span><div>' + h(x.txt) + '</div></li>'; }
+    var resto = items.slice(3);
+    return '<div class="avisos"><h3>Hoy en tu cielo</h3><ul class="lista">' + items.slice(0, 3).map(li).join('') + '</ul>' +
+      (resto.length ? '<details><summary>Ver ' + (resto.length === 1 ? 'un aviso más' : resto.length + ' avisos más') + '</summary><ul class="lista">' + resto.map(li).join('') + '</ul></details>' : '') + '</div>';
+  }
   function htmlDiario(items) {
     return '<div class="tarjeta"><h2>Hoy en tu cielo</h2>' + (items.length
       ? '<ul class="lista">' + items.map(function (x) { return '<li><span class="chip ' + x.cls + '" style="margin:0 0 4px">' + x.etq + '</span><div>' + h(x.txt) + '</div></li>'; }).join('') + '</ul>'
@@ -270,16 +278,19 @@
       return '';
     }
     vistas.forEach(function (v) { v.tx = T.textoClima(v.cl, v.que, per); v.frase = Personas.frase(v.tx.casa, v.tx.bueno, doy); });
+    var avisos = diarioHoy(hoy, sem, c, ahora);
+    vistas[0].medio = htmlAvisos(avisos); vistas[1].medio = '<div class="semana-caja">' + htmlSemana(sem, true) + '</div>';
     $('#tab-inicio').innerHTML =
-      '<div class="hero"><div class="quien"><div class="foto">' + Personas.retrato(per, 136) + '<button type="button" id="cambiarAstro" class="cambiar" title="Cambiar de astrólogo" aria-label="Cambiar de astrólogo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button></div><b>' + per.n + '</b><span>' + per.rol + '</span></div>' +
-      '<div class="consulta"><p class="saludo">Hola, ' + h(est.perfil.nombre) + '</p><h1>¿Quieres consultarme algo?</h1><div id="cZona"></div></div></div>' +
-      '<blockquote class="pensar"><span id="pensarEtq"></span><p id="pensarTxt"></p></blockquote>' +
-      htmlDiario(diarioHoy(hoy, sem, c, ahora)) +
-      '<div class="tarjeta"><h2>Tus próximos 7 días</h2>' + htmlSemana(sem) + '</div>' +
+      '<div class="hero"><div class="hero-top"><div class="foto">' + Personas.retrato(per, 72) + '<button type="button" id="cambiarAstro" class="cambiar" title="Cambiar de astrólogo" aria-label="Cambiar de astrólogo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg></button></div>' +
+      '<div class="hero-txt"><p class="saludo">Hola, ' + h(est.perfil.nombre) + '</p><h1>¿Quieres consultarme algo?</h1><p class="con">' + per.n + ' · ' + per.rol + '</p></div></div>' +
+      '<div class="consulta"><div id="cZona"></div></div></div>' +
       '<div class="tarjeta clima"><div class="seg" id="seg">' + vistas.map(function (v, i) { return '<button data-i="' + i + '">' + v.etq + '</button>'; }).join('') + '</div>' +
       '<div class="carrusel" id="carrusel">' + vistas.map(function (v) {
-        return '<div class="panel">' + (v.tn ? '<div class="tono-gral ' + v.tn.cls + '"><i></i>' + v.tn.txt + '</div>' : '') + '<h2 class="bueno">' + h(v.que + ' ' + T.AREA[v.tx.casa].de) + '</h2><p>' + h(puente(v) + v.tx.texto) + '</p>' +
-          '<details><summary>¿Por qué?</summary><p class="suave">Áreas de tu vida más activadas (barra más larga, más movimiento; verde fluye, rojo exige) y qué las mueve en tu carta:</p>' + detalleClima(v.cl) + (v.extra || '') + '</details></div>';
+        return '<div class="panel">' + (v.tn ? '<div class="tono-gral ' + v.tn.cls + '"><i></i>' + v.tn.txt + '</div>' : '') + '<h2 class="bueno">' + h(v.que + ' ' + T.AREA[v.tx.casa].de) + '</h2>' +
+          (puente(v) ? '<p class="puente">' + h(puente(v)) + '</p>' : '') +
+          '<dl class="claves">' + v.tx.claves.map(function (k) { return '<div><dt>' + k.k + '</dt><dd>' + h(k.t) + '</dd></div>'; }).join('') + '</dl>' + (v.medio || '') +
+          '<blockquote class="pensar"><span>' + v.pens + '</span><p>' + h(v.frase) + '</p></blockquote>' +
+          '<details><summary>¿Por qué?</summary><p class="suave">Áreas de tu vida más activadas (barra más larga, más movimiento; verde fluye, rojo exige) y qué las mueve en tu carta:</p>' + detalleClima(v.cl) + '</details></div>';
       }).join('') + '</div></div>' +
       '<details class="tarjeta plegable"><summary>Para profundizar: el cielo de este momento</summary>' +
       '<p style="margin-top:16px">' + htmlPuntaje(r.puntaje) + ' <span class="suave">para iniciar algo ahora mismo (' + fHora(ahora) + ', ' + h(l.nombre) + ')</span></p>' +
@@ -294,8 +305,13 @@
     function activar(i) {
       if (i === actual || !vistas[i]) return; actual = i;
       segs.forEach(function (b, k) { b.classList.toggle('on', k === i); });
-      $('#pensarEtq').textContent = vistas[i].pens; $('#pensarTxt').textContent = vistas[i].frase;
+      ajustarAlto();
     }
+    // El recuadro toma el alto de la vista que se está mirando, no el de la más larga
+    var paneles = car.querySelectorAll('.panel');
+    function ajustarAlto() { var pn = paneles[actual < 0 ? 0 : actual]; if (pn && pn.offsetHeight) car.style.height = pn.offsetHeight + 'px'; }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(ajustarAlto); paneles.forEach(function (pn) { ro.observe(pn); }); }
+    car.querySelectorAll('details').forEach(function (d) { d.addEventListener('toggle', ajustarAlto); });
     segs.forEach(function (b) { b.onclick = function () { activar(+b.dataset.i); car.scrollTo({ left: +b.dataset.i * car.clientWidth, behavior: 'smooth' }); }; });
     var espera; car.onscroll = function () { clearTimeout(espera); espera = setTimeout(function () { activar(Math.round(car.scrollLeft / car.clientWidth)); }, 90); };
     activar(0);
@@ -455,7 +471,7 @@
   function pintarSelector() {
     $('#selPerfil').innerHTML = perfiles.map(function (p) { return '<option value="' + p.id + '">' + h(p.nombre) + '</option>'; }).join('');
     if (est.perfil) $('#selPerfil').value = est.perfil.id;
-    $('#selPerfil').hidden = true; $('#btnNuevo').hidden = true; $('#btnEditar').hidden = !perfiles.length;
+    $('#selPerfil').hidden = true; $('#btnNuevo').hidden = true; $('#btnEditar').hidden = $('#btnCuenta').hidden = !perfiles.length;
   }
 
   /* ---------- diálogo de perfil ---------- */
@@ -591,7 +607,7 @@
   if (window.Cuenta) Cuenta.alCambiar(pintarCuenta);
   // Al entrar, salir o conocerse el plan, se rearman las pantallas que dependen del plan completo
   if (window.Cuenta) Cuenta.alCambiar(function () { ['carta', 'pronostico', 'vinculos'].forEach(function (k) { est.hecho[k] = false; }); if (est.perfil && est.hecho.inicio && est.tab !== 'inicio') mostrar(est.tab); });
-  function pintarTema() { var claro = document.documentElement.dataset.tema === 'claro'; $('#btnTema').textContent = claro ? '☾ Oscuro' : '☀ Claro'; $('#btnTema').setAttribute('aria-label', claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'); }
+  function pintarTema() { var claro = document.documentElement.dataset.tema === 'claro'; $('#btnTema').textContent = claro ? '☾ Modo oscuro' : '☀ Modo claro'; $('#btnTema').setAttribute('aria-label', claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'); }
   var mqClaro = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function ponerTema(claro) { if (claro) document.documentElement.dataset.tema = 'claro'; else delete document.documentElement.dataset.tema; pintarTema(); }
   $('#btnTema').onclick = function () {
@@ -607,6 +623,11 @@
   $('#btnNuevo').onclick = $('#btnPrimera').onclick = function () { abrirPerfil(null); };
   $('#btnEditar').onclick = function () { abrirPerfil(est.perfil); };
   $('#btnCancelar').onclick = function () { $('#dlgPerfil').close(); };
+  // Menú de ajustes: se cierra al elegir algo o al tocar afuera
+  var menu = $('#menuAjustes');
+  menu.addEventListener('click', function (ev) { if (ev.target.closest('button')) menu.open = false; });
+  document.addEventListener('click', function (ev) { if (menu.open && !menu.contains(ev.target)) menu.open = false; });
+  $('#btnCuenta').onclick = function () { mostrar('inicio'); if (window.ConfidenteUI && ConfidenteUI.abrirCuenta) ConfidenteUI.abrirCuenta(); };
   $('#pMismo').onchange = function () { $('#pActBloque').hidden = this.checked; };
   $('#frmPerfil').onsubmit = guardarPerfil;
   document.querySelectorAll('[data-mapa]').forEach(function (b) { b.onclick = function () { abrirMapa(b.dataset.mapa); }; });

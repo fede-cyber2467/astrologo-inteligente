@@ -197,3 +197,29 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .chip.bien { color: var(--bien); border-color: color-mix(in srgb, var(--bien) 45%, transparent); }
 .chip.medio { color: var(--medio); border-color: color-mix(in srgb, var(--medio) 45%, transparent); }
 .chip.mal { color: var(--mal); border-color: color-mix(in srgb, var(--mal) 45%, transparent); }
+
+/* ---------- Inicio reorganizado: saludo compacto, día en renglones, avisos y semana dentro del recuadro ---------- */
+.barra { flex-wrap: nowrap; padding-bottom: 2px; }
+.menu { position: relative; } .menu > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--borde); background: var(--panel2); color: var(--texto); padding: 0; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-lista { position: absolute; right: 0; top: 48px; z-index: 30; display: flex; flex-direction: column; gap: 6px; min-width: 210px; padding: 10px; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde-fuerte); box-shadow: 0 10px 30px rgba(0, 0, 0, .28); }
+.menu-lista button { text-align: left; width: 100%; } .menu-lista .chip { margin: 0 0 2px; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.hero, .hero-top { display: flex; } .hero { flex-direction: column; align-items: stretch; gap: 12px; text-align: left; max-width: 720px; padding: 14px 4px 4px; }
+.hero-top { align-items: center; gap: 14px; } .hero-txt { min-width: 0; }
+.hero h1 { font-size: clamp(1.3rem, 4.6vw, 1.7rem); margin: 0; } .hero .saludo { font-size: 1rem; margin: 0; } .hero .con { margin: 3px 0 0; color: var(--suave); font-size: .82rem; }
+.hero .foto .retrato { width: 72px; height: 72px; } .cambiar { width: 28px; height: 28px; right: -6px; bottom: -2px; }
+.hero .entrada { margin-top: 0; } .hero .modo { justify-content: flex-start; text-align: left; }
+.hero .sugerencias { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; margin-right: -4px; padding-right: 20px; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+.hero .sugerencias::-webkit-scrollbar { display: none; } .hero .sugerencias button { flex: none; white-space: nowrap; }
+@media (max-width: 640px) { .hero { flex-direction: column; text-align: left; } .hero .sugerencias { justify-content: flex-start; } .modo { justify-content: flex-start; } }
+.clima { max-width: 720px; margin-left: auto; margin-right: auto; }
+.carrusel { transition: height .22s ease; } .panel h2 { font-size: 1.45rem; margin: 0 0 10px; }
+.puente { text-align: center; color: var(--suave); font-size: .92rem; margin: -4px auto 10px; }
+.claves { margin: 0 0 6px; } .claves > div { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); }
+.claves dt { color: var(--oro); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; padding-top: 3px; } .claves dd { margin: 0; }
+.avisos { margin-top: 6px; border-top: 1px solid var(--borde); padding-top: 12px; } .avisos h3 { margin: 0 0 2px; } .avisos .chip { margin: 0 0 4px; } .avisos ul.lista > li { padding: 9px 0; }
+.semana-caja { border-top: 1px solid var(--borde); padding-top: 12px; margin-top: 6px; }
+.semana-caja .semana { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 22px; scrollbar-width: none; }
+.semana-caja .semana::-webkit-scrollbar { display: none; }
+.dia.hoy { border-color: var(--oro); box-shadow: inset 0 0 0 1px var(--oro); }
+.panel .pensar { margin: 14px auto 10px; padding: 12px 6px 0; border-top: 1px solid var(--borde); } .panel .pensar p { font-size: clamp(1.05rem, 3.2vw, 1.25rem); }

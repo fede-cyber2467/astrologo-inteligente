@@ -74,7 +74,7 @@
       '<form class="entrada" id="cForm"><textarea id="cTxt" placeholder="' + A.h((A.persona() || {}).lugar || 'Escribe tu consulta') + '"></textarea><button type="button" id="cMic" class="mic" title="Hablar en vez de escribir" aria-label="Hablar en vez de escribir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="cEnviar" class="enviar" title="Consultar" aria-label="Consultar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></form>' +
       '<div class="modo"><label class="perilla"><input type="checkbox" id="cModo"' + (activo ? ' checked' : '') + '><span class="pista"></span><b>Modo inteligente</b></label>' +
       '<span class="nota" id="cModoTxt">' + (activo ? 'Conversa de lo que quieras: relaciono todo tu panorama.' : 'Apagado: respondo cuándo conviene algo y cómo viene tu día, semana, mes o año.') + '</span>' +
-      (clave ? '<a href="#" class="nota" id="cInvitar2">Invitar</a>' : '') + (puede ? '<a href="#" class="nota" id="cVerClave">' + (conCuenta ? 'Cuenta' : 'Clave') + '</a>' : '') + '</div>' +
+      (clave ? '<a href="#" class="nota" id="cInvitar2" hidden>Invitar</a>' : '') + (puede ? '<a href="#" class="nota" id="cVerClave" hidden>' + (conCuenta ? 'Cuenta' : 'Clave') + '</a>' : '') + '</div>' +
       '<div class="sugerencias" id="cSug">' + ['¿Cómo viene mi semana?', '¿Cuándo me conviene firmar un contrato?', 'Quiero viajar el mes que viene', '¿Cuál es el tema de mi año?'].map(function (s) { return '<button type="button">' + s + '</button>'; }).join('') + '</div>' +
       '<div class="chat" id="cChat"></div>' +
       '<div class="config" id="cPanel" hidden>' +
@@ -208,5 +208,11 @@
 
   var ultimo = null;
   if (window.Cuenta) Cuenta.alCambiar(function () { if (ultimo && document.body.contains(ultimo)) montar(ultimo); });
-  window.ConfidenteUI = { montar: montar, local: local };
+  /** Abre el panel de cuenta (sesión, suscripción, clave e invitación) desde el menú de ajustes. */
+  function abrirCuenta() {
+    if (!ultimo || !document.body.contains(ultimo)) return;
+    var pn = ultimo.querySelector('#cPanel'); if (!pn) return;
+    pn.hidden = false; pn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  window.ConfidenteUI = { montar: montar, local: local, abrirCuenta: abrirCuenta };
 })();

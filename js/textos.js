@@ -185,7 +185,14 @@
     if (cl.mejor && cl.mejor !== top) p += ' Lo que mejor fluye: ' + AREA[cl.mejor.casa].corto.toLowerCase() + '.';
     if (cl.cuidado && cl.cuidado !== top) p += ' Ve con más cuidado ' + AREA[cl.cuidado.casa].en + '.';
     if (cl.lunaCasa && cl.lunaCasa !== top.casa) p += ' La Luna de hoy pone el ánimo en ' + AREA[cl.lunaCasa].det + '.';
-    return { titulo: titulo, texto: p, bueno: bueno, casa: top.casa };
+    // Lo mismo, en renglones cortos para leer de un vistazo
+    function may(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+    function corto(k) { return AREA[k].corto === 'Tú' ? 'Lo personal' : AREA[k].corto; }
+    var claves = [{ k: 'Foco', t: may(a.det) + '. ' + (top.tono > 1.5 ? c.favor : bueno ? c.neutro : c.exige) + (mot ? ' Lo mueve: ' + mot + '.' : '') }];
+    if (cl.mejor && cl.mejor !== top) claves.push({ k: 'Fluye', t: corto(cl.mejor.casa) + ': ' + AREA[cl.mejor.casa].det + '.' });
+    if (cl.cuidado && cl.cuidado !== top) claves.push({ k: 'Cuidado', t: may(AREA[cl.cuidado.casa].en) + ': ve con más calma.' });
+    if (cl.lunaCasa && cl.lunaCasa !== top.casa) claves.push({ k: 'Ánimo', t: 'La Luna de hoy lo pone en ' + AREA[cl.lunaCasa].det + '.' });
+    return { titulo: titulo, texto: p, bueno: bueno, casa: top.casa, claves: claves };
   }
   /** Traduce un factor técnico a una frase que entiende cualquiera (o null si no vale la pena). */
   function llano(f) {
