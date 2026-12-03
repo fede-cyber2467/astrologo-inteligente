@@ -2,3 +2,5 @@
 .DS_Store
 biblioteca/fuentes/*.txt
 biblioteca/fuentes/*.xml
+marketing/
+.wrangler/

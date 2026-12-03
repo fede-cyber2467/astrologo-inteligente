@@ -1,0 +1,13 @@
+// Publicación en Cloudflare (Workers con archivos estáticos). Para publicar: npx wrangler deploy (desde esta carpeta, con Node 22).
+{
+  "name": "uraluna",
+  "compatibility_date": "2026-11-27",
+  "assets": { "directory": "." },
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "uraluna.com", "custom_domain": true },
+    { "pattern": "www.uraluna.com", "custom_domain": true },
+    { "pattern": "uraluna.app", "custom_domain": true },
+    { "pattern": "www.uraluna.app", "custom_domain": true }
+  ]
+}
