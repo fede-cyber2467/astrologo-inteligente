@@ -234,6 +234,12 @@
   function resumenLlano(F) {
     var fav = [], con = [];
     F.forEach(function (f) { var x = llano(f); if (!x) return; var l = f.pts > 0 ? fav : con; if (l.indexOf(x) < 0) l.push(x); });
+    // El regente del Ascendente puede sumar por un lado y restar por otro: se cuenta solo lo que pesa más, para no decir dos cosas opuestas
+    var INI = /^Quien toma la iniciativa/, hayF = fav.some(function (x) { return INI.test(x); }), hayC = con.some(function (x) { return INI.test(x); });
+    if (hayF && hayC) {
+      var neto = 0; F.forEach(function (f) { if (/regente del Ascendente/.test(f.txt)) neto += f.pts; });
+      if (neto >= 0) con = con.filter(function (x) { return !INI.test(x); }); else fav = fav.filter(function (x) { return !INI.test(x); });
+    }
     return { favor: fav.slice(0, 2), contra: con.slice(0, 2) };
   }
 
