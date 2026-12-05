@@ -26,9 +26,10 @@ Archivos de `js/`, de lo más importante a lo accesorio:
 - `app.js`: la interfaz.
 - `confidente.js` y `confidente-ui.js`: la conversación con el astrólogo.
 - `voces.js`: los cinco personajes y la lectura en voz alta.
+- `amor.js`: la pestaña Amor (clima de amor del día, la pregunta al oráculo y los mejores días del mes). No usa IA; con el plan gratis deja una pregunta por día.
 - `cuenta.js`: sesión, plan y llamadas al servidor. Ahí están la dirección de Supabase y la clave pública.
 - `biblioteca.js`: búsqueda en las dieciocho obras clásicas.
-- `comparar.js`, `personas.js`, `extras.js`, `manual.js`: compatibilidad, vínculos y el resto.
+- `personas.js`, `extras.js`, `manual.js`: los astrólogos, vínculos y compatibilidad, y el resto.
 - `vendor/supabase.js`: la librería de Supabase, copiada adentro.
 
 **Para verla en la compu**, desde la raíz:
@@ -101,9 +102,11 @@ Cada uno lo tiene que dar Fede desde su cuenta, invitando a la persona. No se co
 | Google Play Console | Subir versiones a Google | Invitar como usuario |
 | Anthropic y Google Cloud | Solo si hay que rotar claves o mirar el gasto | Invitar al proyecto de cada uno |
 
-## Estado al 3/12/2026
+## Estado al 5/12/2026
 
-- La app está esperando la aprobación de las tiendas. La fecha de salida depende de eso.
+- **La app todavía no se envió a ninguna tienda.** La fecha de salida depende de subirla y de que la aprueben.
+- Apple: el identificador `app.uraluna` está registrado y la ficha "Uraluna: Astrólogo y Carta" está creada en App Store Connect (versión 1.0, en preparación, idioma principal español de España). Ya están cargados los textos, las seis capturas, las respuestas de privacidad (publicadas) y la clasificación por edad (13+). Cristian tiene rol de gestor de apps con acceso a Uraluna. Falta el precio, el acuerdo de apps de pago con los datos bancarios (lo hace Fede), las compras dentro de la app (no hay nada implementado), subir la versión desde Xcode, probarla en TestFlight y mandarla a revisión.
+- Google Play: la cuenta de desarrollador (Cielo Austral Apps) no terminó la verificación de identidad, así que todavía no puede publicar. Tampoco existe el proyecto de Android.
 - El sitio está publicado con los botones de las tiendas en "Próximamente" y la lista de espera funcionando.
 - En la lista de espera hay una fila de prueba (`prueba@uraluna.com`) para borrar antes de mandar el aviso.
 
