@@ -459,14 +459,14 @@
   }
 
   /* ---------- pestañas ---------- */
-  var RENDER = { comparar: function () { window.Comparar.render($('#tab-comparar')); }, voces: function () { window.Voces.render($('#tab-voces')); }, inicio: renderInicio, vinculos: function () { window.Extras.renderVinculos(); }, carta: renderCarta, pronostico: renderPronostico, elegir: renderElegir, metodo: function () { renderMetodo(); pintarBiblioteca(); } };
+  var RENDER = { inicio: renderInicio, amor: function () { window.Amor.render($('#tab-amor')); }, vinculos: function () { window.Extras.renderVinculos(); }, carta: renderCarta, pronostico: renderPronostico, elegir: renderElegir, metodo: function () { renderMetodo(); pintarBiblioteca(); } };
   function mostrar(tab) {
     est.tab = tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     document.querySelectorAll('.tab').forEach(function (s) { s.hidden = !est.perfil || s.id !== 'tab-' + tab; });
     $('#vacio').hidden = !!est.perfil;
     if (!est.perfil) return;
-    if (!est.hecho[tab] || tab === 'comparar' || tab === 'vinculos') { RENDER[tab](); est.hecho[tab] = true; }
+    if (!est.hecho[tab] || tab === 'vinculos' || tab === 'amor') { RENDER[tab](); est.hecho[tab] = true; }
   }
   function pintarSelector() {
     $('#selPerfil').innerHTML = perfiles.map(function (p) { return '<option value="' + p.id + '">' + h(p.nombre) + '</option>'; }).join('');
@@ -660,7 +660,5 @@
     };
     document.body.appendChild(d); d.showModal();
   }
-  // Las pantallas de prueba (voces y comparación de modelos) se ven solo trabajando en la compu, no en la app pública
-  if (window.Capacitor || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.querySelectorAll('[data-tab=voces], [data-tab=comparar]').forEach(function (b) { b.hidden = true; });
   window.addEventListener('DOMContentLoaded', function () { mostrar('inicio'); if (faltaElegir) elegirPrincipal(); if (window.Biblioteca) Biblioteca.iniciar(); });
 })();

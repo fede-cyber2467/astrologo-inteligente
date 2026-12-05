@@ -173,9 +173,6 @@ img.retrato { object-fit: cover; border: 2px solid rgba(230, 193, 106, .55); }
 .mic.activo { border-color: var(--oro); color: var(--oro); }
 .mic:disabled { opacity: .55; }
 
-.cmp { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 14px; overflow-x: auto; }
-.cmp-col { min-width: 220px; border-left: 2px solid var(--borde); padding-left: 12px; }
-.cmp-col > b { color: var(--oro); } .cmp-txt { white-space: pre-wrap; font-size: .92rem; margin-top: 8px; overflow-wrap: anywhere; }
 
 .tono-gral { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 0 auto 10px; padding: 5px 14px 5px 11px; border-radius: 999px; font-weight: 600; font-size: .95rem; border: 1px solid; }
 .tono-gral i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
@@ -227,3 +224,6 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .config-t { margin: 0 0 8px; color: var(--azul); font-family: inherit; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; }
 .config .nota { color: var(--texto); opacity: .82; }
 .config.destacar { animation: destacar 1.6s ease; } @keyframes destacar { 0%, 60% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 40%, transparent); } 100% { box-shadow: none; } }
+/* Pestaña Amor */
+.sugerencias button.on { border-color: var(--oro); color: var(--oro); }
+.oraculo-resp { margin-top: 16px; border-top: 1px solid var(--borde); padding-top: 14px; } .oraculo-resp .tono-gral { margin-left: 0; font-size: 1.05rem; }
